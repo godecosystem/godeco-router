@@ -10,9 +10,13 @@ Routes are plain folders under a configurable base path (`res://routes/` by defa
 
 1. Copy `addons/godeco-router` into the project.
 2. Enable **Godeco Router** under **Project > Project Settings > Plugins**.
-3. Adjust `res://addons/godeco-router/router_config.tres` if the defaults don't fit (base path, parameter matcher path, history size, scene names, metadata suffix, or auto-bootstrap).
+3. Optionally, copy `res://addons/godeco-router/default.config.tres` to `res://godeco-router.config.tres` and edit it in the Inspector.
+   To use another location, set `godecosystem/router/config_path` in Project Settings.
 
 The plugin installs the `Router` autoload and registers the `RouterSlot` custom type.
+If the configured resource is missing, the addon warns and uses its bundled `default.config.tres`.
+Projects that edited the former `res://addons/godeco-router/router_config.tres` should copy it to the new project path or configure its existing path.
+For selected-scene or selected-resource exports, include a custom config resource and its dependencies in the export preset.
 Disable the plugin before deleting its folder so Godot can perform that cleanup.
 
 ## Folder structure

@@ -15,8 +15,10 @@ const _RESOURCE_EXTENSIONS: PackedStringArray = ["tres", "res"]
 const _ROUTE_INDEX_SCRIPT: Script = preload("res://addons/godeco-router/scripts/routing/route-index.gd")
 const _PREPARED_ROUTE_STORE_SCRIPT: Script = preload("res://addons/godeco-router/scripts/navigation/prepared-route-store.gd")
 const _NAVIGATION_DRIVER_SCRIPT: Script = preload("res://addons/godeco-router/scripts/navigation/navigation-driver.gd")
+const _CONFIG_PATH = preload("res://addons/godeco-router/scripts/router-config-path.gd")
+const _DEFAULT_CONFIG: RouterConfig = preload("res://addons/godeco-router/default.config.tres")
 
-var _config: RouterConfig = preload("res://addons/godeco-router/router_config.tres")
+var _config: RouterConfig
 var _page: Page = Page.new()
 var _route_index: RefCounted
 var _prepared_store: RefCounted
@@ -28,6 +30,20 @@ var page: Page:
 		return _page
 
 func _ready() -> void:
+	var configured_path: Variant = ProjectSettings.get_setting(_CONFIG_PATH.CONFIG_PATH_SETTING, _CONFIG_PATH.DEFAULT_CONFIG_PATH)
+	if not configured_path is String or configured_path.is_empty():
+		push_error("Godeco Router: the configured config path must be a non-empty resource path string.")
+		return
+	if not ResourceLoader.exists(configured_path):
+		push_warning("Godeco Router: configuration not found at '%s'; using '%s'." % [
+			configured_path, _CONFIG_PATH.FALLBACK_CONFIG_PATH,
+		])
+		_config = _DEFAULT_CONFIG
+	else:
+		_config = load(configured_path) as RouterConfig
+	if _config == null:
+		push_error("Godeco Router: configuration must be a RouterConfig: %s" % configured_path)
+		return
 	_route_index = _ROUTE_INDEX_SCRIPT.new(_config, _SCENE_EXTENSIONS, _RESOURCE_EXTENSIONS)
 	_route_index.build()
 	_navigation_driver = _NAVIGATION_DRIVER_SCRIPT.new(self, _config, _route_index, _SCENE_EXTENSIONS, _page)
