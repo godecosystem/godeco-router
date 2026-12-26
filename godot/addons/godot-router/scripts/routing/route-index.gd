@@ -1,7 +1,7 @@
 extends RefCounted
 
-const ROUTE_PATTERN_SCRIPT: Script = preload("res://addons/godot-router/scripts/route/route-pattern.gd")
-const MATCHER_REGISTRY_SCRIPT: Script = preload("res://addons/godot-router/scripts/core/matcher-registry.gd")
+const ROUTE_PATTERN_SCRIPT: Script = preload("res://addons/godot-router/scripts/routing/route-pattern.gd")
+const MATCHER_REGISTRY_SCRIPT: Script = preload("res://addons/godot-router/scripts/routing/matcher-registry.gd")
 
 var _config: RouterConfig
 var _scene_extensions: PackedStringArray

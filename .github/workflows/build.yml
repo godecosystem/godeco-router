@@ -1,0 +1,66 @@
+name: Test and build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        description: Version to stamp into the packaged plugin
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+      - uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.1
+          use-dotnet: false
+          include-templates: false
+      - name: Import project
+        run: godot --headless --path godot --editor --quit
+      - name: Run router probes
+        run: godot --headless --path godot --script res://addons/godot-router/tests/run-probes.gd
+      - name: Package addon
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          staging="$(mktemp -d)"
+          trap 'rm -rf "$staging"' EXIT
+          mkdir -p "$staging/addons"
+          cp -a godot/addons/godot-router "$staging/addons/"
+          plugin="$staging/addons/godot-router/plugin.cfg"
+          count="$(grep -Ec '^version="[^"]*"$' "$plugin" || true)"
+          if [[ "$count" != "1" ]]; then
+            echo "::error::Expected exactly one version in plugin.cfg."
+            exit 1
+          fi
+          version="$RELEASE_VERSION"
+          if [[ -z "$version" ]]; then
+            version="$(sed -n 's/^version="\([^"]*\)"$/\1/p' "$plugin")"
+          fi
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Invalid package version: $version"
+            exit 1
+          fi
+          sed -i "s/^version=\"[^\"]*\"$/version=\"$version\"/" "$plugin"
+          test -f "$staging/addons/godot-router/LICENSE"
+          cd "$staging"
+          zip -qr "$RUNNER_TEMP/godeco-router.zip" addons
+      - uses: actions/upload-artifact@v4
+        with:
+          name: godeco-router-package
+          path: ${{ runner.temp }}/godeco-router.zip
+          if-no-files-found: error

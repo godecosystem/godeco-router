@@ -12,9 +12,9 @@ signal before_transition(navigation: Navigation)
 
 const _SCENE_EXTENSIONS: PackedStringArray = ["tscn", "scn"]
 const _RESOURCE_EXTENSIONS: PackedStringArray = ["tres", "res"]
-const _ROUTE_INDEX_SCRIPT: Script = preload("res://addons/godot-router/scripts/internal/route-index.gd")
-const _PREPARED_ROUTE_STORE_SCRIPT: Script = preload("res://addons/godot-router/scripts/internal/prepared-route-store.gd")
-const _NAVIGATION_DRIVER_SCRIPT: Script = preload("res://addons/godot-router/scripts/internal/navigation-driver.gd")
+const _ROUTE_INDEX_SCRIPT: Script = preload("res://addons/godot-router/scripts/routing/route-index.gd")
+const _PREPARED_ROUTE_STORE_SCRIPT: Script = preload("res://addons/godot-router/scripts/navigation/prepared-route-store.gd")
+const _NAVIGATION_DRIVER_SCRIPT: Script = preload("res://addons/godot-router/scripts/navigation/navigation-driver.gd")
 
 var _config: RouterConfig = preload("res://addons/godot-router/router_config.tres")
 var _page: Page = Page.new()

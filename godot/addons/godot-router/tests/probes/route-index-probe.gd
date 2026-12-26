@@ -2,8 +2,8 @@ extends SceneTree
 
 ## Verifies RouteIndex's route-folder scanning: URL derivation (group-folder stripping), route
 ## lookup by URL/prefix, and layout/page metadata inheritance for nested routes.
-const ROUTER_CONFIG_SCRIPT: Script = preload("res://addons/godot-router/scripts/core/router-config.gd")
-const ROUTE_INDEX_SCRIPT: Script = preload("res://addons/godot-router/scripts/internal/route-index.gd")
+const ROUTER_CONFIG_SCRIPT: Script = preload("res://addons/godot-router/scripts/router-config.gd")
+const ROUTE_INDEX_SCRIPT: Script = preload("res://addons/godot-router/scripts/routing/route-index.gd")
 const PAGE_METADATA_SCRIPT: Script = preload("res://addons/godot-router/scripts/metadata/route-page-metadata.gd")
 const LAYOUT_METADATA_SCRIPT: Script = preload("res://addons/godot-router/scripts/metadata/route-layout-metadata.gd")
 const SCENE_EXTENSIONS: PackedStringArray = ["tscn", "scn"]

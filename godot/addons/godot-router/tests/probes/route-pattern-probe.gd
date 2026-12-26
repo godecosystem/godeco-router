@@ -1,6 +1,6 @@
 extends SceneTree
 
-const ROUTE_PATTERN: Script = preload("res://addons/godot-router/scripts/route/route-pattern.gd")
+const ROUTE_PATTERN: Script = preload("res://addons/godot-router/scripts/routing/route-pattern.gd")
 
 class FakeMatchers:
 	extends RefCounted

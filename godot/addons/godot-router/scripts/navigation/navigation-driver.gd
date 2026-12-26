@@ -1,6 +1,6 @@
 extends RefCounted
 
-const NAVIGATION_HISTORY_SCRIPT: Script = preload("res://addons/godot-router/scripts/core/navigation-history.gd")
+const NAVIGATION_HISTORY_SCRIPT: Script = preload("res://addons/godot-router/scripts/navigation/navigation-history.gd")
 const PAGE_CONTEXT_META: StringName = &"_router_page_context"
 
 var page: Page

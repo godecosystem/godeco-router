@@ -2,7 +2,7 @@ extends SceneTree
 
 ## Verifies RouterUtils' stateless helpers: URL parsing/normalization, group-folder stripping,
 ## scene-name matching, and extension resolution — no scene tree or Router instance needed.
-const ROUTER_UTILS: Script = preload("res://addons/godot-router/scripts/core/router-utils.gd")
+const ROUTER_UTILS: Script = preload("res://addons/godot-router/scripts/router-utils.gd")
 
 var _failures: PackedStringArray = []
 

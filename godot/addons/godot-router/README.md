@@ -20,15 +20,15 @@ plugin before deleting its folder so Godot can perform that cleanup.
 
 ## Folder structure
 
-- `scripts/core/` — the public `Router` facade, `RouterConfig`, stateless `RouterUtils`,
-  `RouterSlot`, and `Navigation` (a single navigation transaction).
-- `scripts/internal/` — route indexing, prepared-route storage, and navigation execution. These
-  implementation scripts are tested directly but are not part of the public addon API.
-- `scripts/route/` — `Route`, `RouteInfo`, and `Page`, the data model describing a resolved route
-  and the router's current page.
+- `scripts/` — the `Router` facade, `RouterConfig`, `RouterSlot`, and shared utilities.
+- `scripts/navigation/` — navigation transactions, execution, history, and prepared routes.
+- `scripts/routing/` — route discovery, matching, and the route and page data models.
 - `scripts/metadata/` — `RouteMetadataEntry`, `RoutePageMetadata`, and `RouteLayoutMetadata`, the
   optional per-route metadata resources.
 - `icons/` — the `RouterSlot` editor icon.
+
+The public API is described below; organizing a script in a feature folder does not make its
+implementation a supported public API.
 
 ## Routing
 
@@ -184,4 +184,3 @@ returning a non-zero exit code. Under the headless display driver, `Router.goto(
 `RenderingServer.frame_post_draw` (no frame is ever drawn), so it falls back to waiting an extra
 `process_frame` instead.
 
-See `RELEASE_CHECKLIST.md` for the checks required before publishing a release.

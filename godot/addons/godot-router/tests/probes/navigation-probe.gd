@@ -1,10 +1,10 @@
 extends SceneTree
 
-const ROUTER_CONFIG_SCRIPT: Script = preload("res://addons/godot-router/scripts/core/router-config.gd")
-const SLOT_SCRIPT: Script = preload("res://addons/godot-router/scripts/core/slot.gd")
-const ROUTE_INDEX_SCRIPT: Script = preload("res://addons/godot-router/scripts/internal/route-index.gd")
-const PREPARED_ROUTE_STORE_SCRIPT: Script = preload("res://addons/godot-router/scripts/internal/prepared-route-store.gd")
-const NAVIGATION_DRIVER_SCRIPT: Script = preload("res://addons/godot-router/scripts/internal/navigation-driver.gd")
+const ROUTER_CONFIG_SCRIPT: Script = preload("res://addons/godot-router/scripts/router-config.gd")
+const SLOT_SCRIPT: Script = preload("res://addons/godot-router/scripts/slot.gd")
+const ROUTE_INDEX_SCRIPT: Script = preload("res://addons/godot-router/scripts/routing/route-index.gd")
+const PREPARED_ROUTE_STORE_SCRIPT: Script = preload("res://addons/godot-router/scripts/navigation/prepared-route-store.gd")
+const NAVIGATION_DRIVER_SCRIPT: Script = preload("res://addons/godot-router/scripts/navigation/navigation-driver.gd")
 const SCENE_EXTENSIONS: PackedStringArray = ["tscn", "scn"]
 const RESOURCE_EXTENSIONS: PackedStringArray = ["tres", "res"]
 const FIXTURE_ROOT: String = "user://godot-router-nav-probe"
