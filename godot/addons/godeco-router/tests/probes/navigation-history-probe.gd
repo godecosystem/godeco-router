@@ -1,6 +1,6 @@
 extends SceneTree
 
-const NAVIGATION_HISTORY: Script = preload("res://addons/godot-router/scripts/navigation/navigation-history.gd")
+const NAVIGATION_HISTORY: Script = preload("res://addons/godeco-router/scripts/navigation/navigation-history.gd")
 
 func _initialize() -> void:
 	var history: RefCounted = NAVIGATION_HISTORY.new(3)
@@ -24,5 +24,5 @@ func _initialize() -> void:
 	disabled.push("/ignored")
 	assert(disabled.entries.is_empty())
 
-	print("Godot Router navigation history probe passed.")
+	print("Godeco Router navigation history probe passed.")
 	quit()

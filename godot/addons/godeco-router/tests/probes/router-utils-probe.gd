@@ -2,7 +2,7 @@ extends SceneTree
 
 ## Verifies RouterUtils' stateless helpers: URL parsing/normalization, group-folder stripping,
 ## scene-name matching, and extension resolution — no scene tree or Router instance needed.
-const ROUTER_UTILS: Script = preload("res://addons/godot-router/scripts/router-utils.gd")
+const ROUTER_UTILS: Script = preload("res://addons/godeco-router/scripts/router-utils.gd")
 
 var _failures: PackedStringArray = []
 
@@ -20,7 +20,7 @@ func _run() -> void:
 	_test_scene_path_to_fs_path()
 
 	if _failures.is_empty():
-		print("Godot Router utils probe passed.")
+		print("Godeco Router utils probe passed.")
 		quit()
 	else:
 		for failure: String in _failures:
@@ -71,7 +71,7 @@ func _test_scene_name_checks() -> void:
 	_check(not ROUTER_UTILS.is_layout_scene("+page.tscn", "+layout"), "a page scene is not mistaken for a layout scene")
 
 func _test_resolve_scene() -> void:
-	var directory: String = "user://godot-router-utils-probe"
+	var directory: String = "user://godeco-router-utils-probe"
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(directory))
 
 	_check(ROUTER_UTILS.resolve_scene(directory, "+page", ["tscn", "scn"]) == "", "a missing scene resolves to an empty path")
@@ -88,6 +88,7 @@ func _test_scene_path_to_fs_path() -> void:
 	_check(ROUTER_UTILS.scene_path_to_fs_path("res://routes/+page.tscn", base_path, "+page") == "/", "the root page resolves to the root route instead of the empty sentinel")
 	_check(ROUTER_UTILS.scene_path_to_fs_path("res://routes/shop/+page.tscn", base_path, "+page") == "/shop/", "a page scene under base_path resolves to its rooted route directory")
 	_check(ROUTER_UTILS.scene_path_to_fs_path("res://other/shop/+page.tscn", base_path, "+page") == "", "scenes outside base_path resolve to an empty string")
+	_check(ROUTER_UTILS.scene_path_to_fs_path("res://routes-old/+page.tscn", base_path, "+page") == "", "sibling paths sharing the base path prefix are outside the route root")
 	_check(ROUTER_UTILS.scene_path_to_fs_path("res://routes/shop/+layout.tscn", base_path, "+page") == "", "non-page scenes resolve to an empty string")
 
 func _write_file(path: String) -> void:

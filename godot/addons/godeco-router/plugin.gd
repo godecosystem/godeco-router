@@ -2,11 +2,11 @@
 extends EditorPlugin
 
 const AUTOLOAD_NAME: String = "Router"
-const AUTOLOAD_PATH: String = "res://addons/godot-router/scripts/router.gd"
+const AUTOLOAD_PATH: String = "res://addons/godeco-router/scripts/router.gd"
 const SLOT_TYPE_NAME: String = "RouterSlot"
 const SLOT_BASE_TYPE: String = "Node"
-const SLOT_SCRIPT: Script = preload("res://addons/godot-router/scripts/slot.gd")
-const SLOT_ICON: Texture2D = preload("res://addons/godot-router/icons/router_slot.svg")
+const SLOT_SCRIPT: Script = preload("res://addons/godeco-router/scripts/slot.gd")
+const SLOT_ICON: Texture2D = preload("res://addons/godeco-router/icons/router_slot.svg")
 
 func _enter_tree() -> void:
 	# Ensure the Router singleton exists when the plugin is enabled.

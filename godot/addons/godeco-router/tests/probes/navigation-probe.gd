@@ -1,13 +1,17 @@
 extends SceneTree
 
-const ROUTER_CONFIG_SCRIPT: Script = preload("res://addons/godot-router/scripts/router-config.gd")
-const SLOT_SCRIPT: Script = preload("res://addons/godot-router/scripts/slot.gd")
-const ROUTE_INDEX_SCRIPT: Script = preload("res://addons/godot-router/scripts/routing/route-index.gd")
-const PREPARED_ROUTE_STORE_SCRIPT: Script = preload("res://addons/godot-router/scripts/navigation/prepared-route-store.gd")
-const NAVIGATION_DRIVER_SCRIPT: Script = preload("res://addons/godot-router/scripts/navigation/navigation-driver.gd")
+const ROUTER_CONFIG_SCRIPT: Script = preload("res://addons/godeco-router/scripts/router-config.gd")
+const SLOT_SCRIPT: Script = preload("res://addons/godeco-router/scripts/slot.gd")
+const ROUTE_INDEX_SCRIPT: Script = preload("res://addons/godeco-router/scripts/routing/route-index.gd")
+const PREPARED_ROUTE_STORE_SCRIPT: Script = preload("res://addons/godeco-router/scripts/navigation/prepared-route-store.gd")
+const NAVIGATION_DRIVER_SCRIPT: Script = preload("res://addons/godeco-router/scripts/navigation/navigation-driver.gd")
 const SCENE_EXTENSIONS: PackedStringArray = ["tscn", "scn"]
 const RESOURCE_EXTENSIONS: PackedStringArray = ["tres", "res"]
-const FIXTURE_ROOT: String = "user://godot-router-nav-probe"
+const FIXTURE_ROOT: String = "user://godeco-router-nav-probe"
+
+class TransitionTarget extends Node:
+	func on_transition() -> void:
+		pass
 
 class RouterHarness extends Node:
 	signal before_navigate(navigation: Navigation)
@@ -33,20 +37,23 @@ class RouterHarness extends Node:
 		)
 		navigation_driver.set_prepared_store(prepared_store)
 
-	func goto(url: String) -> bool:
-		return await navigation_driver.goto(url)
+	func goto(url: String) -> void:
+		await navigation_driver.goto(url)
 
-	func back() -> bool:
-		return await navigation_driver.back()
+	func back() -> void:
+		await navigation_driver.back()
 
-	func forward() -> bool:
-		return await navigation_driver.forward()
+	func forward() -> void:
+		await navigation_driver.forward()
 
 	func can_go_back() -> bool:
 		return navigation_driver.can_go_back()
 
 	func can_go_forward() -> bool:
 		return navigation_driver.can_go_forward()
+
+	func is_navigating() -> bool:
+		return navigation_driver.is_navigation_active()
 
 	func preload_route(url: String, keep_alive: bool = false) -> Error:
 		return prepared_store.request(url, keep_alive)
@@ -77,6 +84,7 @@ func _run() -> void:
 	await _test_dynamic_and_shared_layout_navigation()
 	await _test_cancel_and_hold()
 	await _test_concurrent_transitions()
+	await _test_invalidated_transition()
 	await _test_caller_managed_preparation()
 	await _test_preparation_contract()
 	await _test_persistent_preparation()
@@ -85,7 +93,7 @@ func _run() -> void:
 	_router.free()
 	_remove_fixture()
 	if _failures.is_empty():
-		print("Godot Router navigation probe passed.")
+		print("Godeco Router navigation probe passed.")
 		quit()
 	else:
 		for failure: String in _failures:
@@ -134,12 +142,14 @@ func _test_dynamic_and_shared_layout_navigation() -> void:
 
 func _test_cancel_and_hold() -> void:
 	var previous_url: String = _router.page.url
-	_check(not await _router.goto("/missing"), "an unknown route is rejected without starting navigation")
-	_check(await _router.goto("/shop"), "navigation remains available after an unknown route")
+	await _router.goto("/missing")
+	_check(_router.page.url == previous_url and not _router.is_navigating(), "an unknown route leaves the page unchanged")
+	await _router.goto("/shop")
+	_check(_router.page.url == "/shop", "navigation remains available after an unknown route")
 	previous_url = _router.page.url
 	var cancel_listener: Callable = func(navigation: Navigation) -> void: navigation.cancel()
 	_router.before_navigate.connect(cancel_listener)
-	_check(not await _router.goto("/about"), "cancelled navigation returns false")
+	await _router.goto("/about")
 	_router.before_navigate.disconnect(cancel_listener)
 	_check(_router.page.url == previous_url, "cancelled navigation leaves the page unchanged")
 
@@ -184,6 +194,27 @@ func _test_concurrent_transitions() -> void:
 	_check(completed == PackedStringArray(["fast", "slow"]), "transition tracks start concurrently")
 	_check(not is_instance_valid(outgoing), "outgoing nodes remain alive until all transition tracks finish")
 
+func _test_invalidated_transition() -> void:
+	var listener: Callable = func(navigation: Navigation) -> void:
+		var target: TransitionTarget = TransitionTarget.new()
+		navigation.transition(Callable(target, "on_transition"))
+		target.free()
+	_router.before_transition.connect(listener)
+	var completed: Array[bool] = [false]
+	_navigate_and_record("/about", completed)
+
+	var deadline_msec: int = Time.get_ticks_msec() + 1000
+	while not completed[0] and Time.get_ticks_msec() < deadline_msec:
+		await process_frame
+	_router.before_transition.disconnect(listener)
+	_check(completed[0], "an invalidated transition callback does not stall navigation")
+	await _router.goto("/settings")
+	_check(_router.page.url == "/settings", "navigation remains available after an invalidated transition")
+
+func _navigate_and_record(url: String, completed: Array[bool]) -> void:
+	await _router.goto(url)
+	completed[0] = true
+
 func _test_caller_managed_preparation() -> void:
 	_check(_router.preload_route("/about") == OK, "the first explicit preparation is accepted")
 	_check(_router.preload_route("/shop") == OK, "the second explicit preparation is accepted")
@@ -225,17 +256,43 @@ func _test_persistent_preparation() -> void:
 	_check(_router.unpreload_route("/about") == ERR_DOES_NOT_EXIST, "unpreload_route reports absent preload state")
 
 func _test_history_serialization() -> void:
-	await _router.goto("/shop?promo=fall")
 	var completed: Array[int] = [0]
+	var back_available_after_goto: Array[bool] = [false]
+	var forward_available_after_back: Array[bool] = [false]
+	var active_after_navigation: Array[bool] = [false]
+	var try_reentrant_back: Array[bool] = [true]
+	var is_back_transition: Array[bool] = [false]
 	var hold_listener: Callable = func(navigation: Navigation) -> void:
 		navigation.hold(func() -> void: await create_timer(0.04).timeout)
-	var after_listener: Callable = func(_navigation: Navigation) -> void: completed[0] += 1
-	_router.before_navigate.connect(hold_listener)
+	var after_listener: Callable = func(_navigation: Navigation) -> void:
+		completed[0] += 1
+		active_after_navigation[0] = _router.is_navigating()
+		if is_back_transition[0]:
+			forward_available_after_back[0] = _router.can_go_forward()
+		else:
+			back_available_after_goto[0] = _router.can_go_back()
+		if try_reentrant_back[0]:
+			_router.back()
 	_router.after_navigate.connect(after_listener)
+	await _router.goto("/shop?promo=fall")
+	_check(back_available_after_goto[0], "after_navigate reports Back available after a new navigation commits")
+	_check(active_after_navigation[0] and not _router.is_navigating(), "the navigation lock remains active during after_navigate and clears afterward")
+	_check(_router.page.url == "/shop" and not _router.can_go_forward(), "a Back request during after_navigate does not change committed history")
+	try_reentrant_back[0] = false
+	completed[0] = 0
+	var cancel_listener: Callable = func(navigation: Navigation) -> void: navigation.cancel()
+	_router.before_navigate.connect(cancel_listener)
+	await _router.back()
+	_router.before_navigate.disconnect(cancel_listener)
+	_check(_router.page.url == "/shop" and _router.page.query_params == {"promo": "fall"} and not _router.can_go_forward(), "cancelled Back leaves the page and history cursor unchanged")
+
+	is_back_transition[0] = true
+	_router.before_navigate.connect(hold_listener)
 	_router.back()
 	await process_frame
-	_check(not _router.can_go_back(), "history traversal reports unavailable while navigation is active")
-	_check(not await _router.back(), "overlapping Back is a safe no-op")
+	_check(_router.is_navigating() and _router.can_go_back(), "history queries report committed history during navigation")
+	await _router.back()
+	_check(completed[0] == 0, "overlapping Back is a safe no-op")
 	for _frame: int in range(120):
 		if completed[0] == 1:
 			break
@@ -244,6 +301,12 @@ func _test_history_serialization() -> void:
 	_router.after_navigate.disconnect(after_listener)
 	_check(completed[0] == 1, "Back spam starts one navigation transaction")
 	_check(_router.can_go_forward(), "successful Back enables Forward")
+	_check(forward_available_after_back[0], "after_navigate reports Forward available after Back commits")
+	_router.before_navigate.connect(cancel_listener)
+	var url_before_cancelled_forward: String = _router.page.url
+	await _router.forward()
+	_router.before_navigate.disconnect(cancel_listener)
+	_check(_router.page.url == url_before_cancelled_forward and _router.can_go_forward(), "cancelled Forward leaves the page and history cursor unchanged")
 	await _router.forward()
 	_check(_router.page.query_params == {"promo": "fall"}, "Forward restores query parameters")
 

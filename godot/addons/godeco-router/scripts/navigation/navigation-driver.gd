@@ -1,7 +1,9 @@
 extends RefCounted
 
-const NAVIGATION_HISTORY_SCRIPT: Script = preload("res://addons/godot-router/scripts/navigation/navigation-history.gd")
+const NAVIGATION_HISTORY_SCRIPT: Script = preload("res://addons/godeco-router/scripts/navigation/navigation-history.gd")
 const PAGE_CONTEXT_META: StringName = &"_router_page_context"
+
+enum HistoryAction { PUSH, BACK, FORWARD }
 
 var page: Page
 
@@ -33,8 +35,12 @@ func bootstrap() -> void:
 	var fs_path: String = RouterUtils.scene_path_to_fs_path(current.scene_file_path, _config.base_path, _config.page_name)
 	if fs_path == "":
 		return
-	current.queue_free()
-	goto(RouterUtils.fs_path_to_url(fs_path))
+	_bootstrap_current_scene(current, RouterUtils.fs_path_to_url(fs_path))
+
+func _bootstrap_current_scene(current: Node, url: String) -> void:
+	await goto(url)
+	if is_instance_valid(current) and page.url == url:
+		current.queue_free()
 
 func get_page(node: Node) -> Page:
 	var current: Node = node
@@ -44,30 +50,24 @@ func get_page(node: Node) -> Page:
 		current = current.get_parent()
 	return null
 
-func goto(raw_url: String) -> bool:
-	return await _navigate(raw_url, true)
+func goto(raw_url: String) -> void:
+	await _navigate(raw_url, HistoryAction.PUSH)
 
-func back() -> bool:
+func back() -> void:
 	if not can_go_back():
-		return false
-	var succeeded: bool = await _navigate(_history.peek_back(), false)
-	if succeeded:
-		_history.commit_back()
-	return succeeded
+		return
+	await _navigate(_history.peek_back(), HistoryAction.BACK)
 
-func forward() -> bool:
+func forward() -> void:
 	if not can_go_forward():
-		return false
-	var succeeded: bool = await _navigate(_history.peek_forward(), false)
-	if succeeded:
-		_history.commit_forward()
-	return succeeded
+		return
+	await _navigate(_history.peek_forward(), HistoryAction.FORWARD)
 
 func can_go_back() -> bool:
-	return not _is_navigating and _history.can_go_back()
+	return _history.can_go_back()
 
 func can_go_forward() -> bool:
-	return not _is_navigating and _history.can_go_forward()
+	return _history.can_go_forward()
 
 func is_navigation_active() -> bool:
 	return _is_navigating
@@ -75,27 +75,27 @@ func is_navigation_active() -> bool:
 func is_active_url(canonical_url: String) -> bool:
 	return canonical_url == _navigation_target_url or canonical_url == _get_current_canonical_url()
 
-func _navigate(raw_url: String, record_history: bool) -> bool:
+func _navigate(raw_url: String, history_action: HistoryAction) -> void:
 	if _is_navigating:
-		return false
+		return
 	_is_navigating = true
-	var succeeded: bool = await _navigate_unlocked(raw_url, record_history)
+	await _navigate_unlocked(raw_url, history_action)
 	_navigation_target_url = ""
 	_is_navigating = false
-	return succeeded
 
-func _navigate_unlocked(raw_url: String, record_history: bool) -> bool:
+func _navigate_unlocked(raw_url: String, history_action: HistoryAction) -> void:
 	var outgoing_canonical_url: String = _get_current_canonical_url()
 	var parsed: Dictionary = RouterUtils.parse_url(raw_url)
 	var url_path: String = RouterUtils.normalize_url(parsed.path)
 	var query_params: Dictionary[String, String] = RouterUtils.to_string_dictionary(parsed.query_params)
 	var resolved: Dictionary = _route_index.resolve(url_path)
 	if resolved.is_empty():
-		return false
+		push_warning('Router: no route matches "%s".' % raw_url)
+		return
 	var route: RouteInfo = resolved.route
 	var params: Dictionary[String, String] = RouterUtils.to_string_dictionary(resolved.params)
 	if url_path == page.url and params == page.params and query_params == page.query_params:
-		return false
+		return
 
 	var route_path: String = route.route_id
 	var new_segments: PackedStringArray = route_path.split("/", false)
@@ -110,7 +110,7 @@ func _navigate_unlocked(raw_url: String, record_history: bool) -> bool:
 		navigation.from = _make_page(page.url, page.route_id, page.params, page.query_params)
 	_host.before_navigate.emit(navigation)
 	if navigation.is_cancelled:
-		return false
+		return
 	var had_holds: bool = navigation._has_holds()
 	await navigation._await_holds()
 	if had_holds:
@@ -126,7 +126,11 @@ func _navigate_unlocked(raw_url: String, record_history: bool) -> bool:
 	if target_slot == null:
 		var root_layout_path: String = _get_root_layout_path()
 		if root_layout_path != "":
-			var root_layout: Node = load(root_layout_path).instantiate()
+			var root_layout: Node = RouterUtils.instantiate_scene(root_layout_path)
+			if root_layout == null:
+				if is_instance_valid(prepared_page_instance):
+					prepared_page_instance.free()
+				return
 			RouterUtils.apply_debug_route_name(root_layout, _config.layout_name, _config.page_name)
 			RouterUtils.register_route_entry(root_layout, incoming_routes)
 			first_new_node = root_layout
@@ -137,7 +141,7 @@ func _navigate_unlocked(raw_url: String, record_history: bool) -> bool:
 		incoming_routes, current_parent, first_new_node, prepared_page_instance
 	)
 	if built.is_empty():
-		return false
+		return
 	first_new_node = built.root
 	var page_instance: Node = built.page
 	navigation.to.node = page_instance
@@ -184,11 +188,15 @@ func _navigate_unlocked(raw_url: String, record_history: bool) -> bool:
 		await _host.get_tree().process_frame
 
 	_rebuild_current_page(url_path, route_path, params, query_params)
-	if record_history:
-		_history.push(canonical_url)
+	match history_action:
+		HistoryAction.PUSH:
+			_history.push(canonical_url)
+		HistoryAction.BACK:
+			_history.commit_back()
+		HistoryAction.FORWARD:
+			_history.commit_forward()
 	_host.after_navigate.emit(navigation)
 	navigation.complete.emit()
-	return true
 
 func _find_target_slot(old_segments: PackedStringArray, new_segments: PackedStringArray, div_idx: int) -> Node:
 	if div_idx < old_segments.size():

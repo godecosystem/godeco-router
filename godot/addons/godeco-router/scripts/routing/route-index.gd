@@ -1,7 +1,7 @@
 extends RefCounted
 
-const ROUTE_PATTERN_SCRIPT: Script = preload("res://addons/godot-router/scripts/routing/route-pattern.gd")
-const MATCHER_REGISTRY_SCRIPT: Script = preload("res://addons/godot-router/scripts/routing/matcher-registry.gd")
+const ROUTE_PATTERN_SCRIPT: Script = preload("res://addons/godeco-router/scripts/routing/route-pattern.gd")
+const MATCHER_REGISTRY_SCRIPT: Script = preload("res://addons/godeco-router/scripts/routing/matcher-registry.gd")
 
 var _config: RouterConfig
 var _scene_extensions: PackedStringArray
@@ -61,6 +61,7 @@ func resolve(url_path: String) -> Dictionary:
 func _scan_route_dir(abs_dir: String, rel_dir: String, inherited_layout_metadata: Array[RouteMetadataEntry]) -> void:
 	var dir: DirAccess = DirAccess.open(abs_dir)
 	if dir == null:
+		push_error('Router: could not open route directory "%s".' % abs_dir)
 		return
 
 	var page_match: String = ""

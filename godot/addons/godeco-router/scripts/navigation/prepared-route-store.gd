@@ -218,6 +218,9 @@ func _realize(canonical_url: String, request_id: int) -> void:
 	entry.status = "realizing"
 	var packed_scene := entry.packed_scene as PackedScene
 	var prepared_node: Node = packed_scene.instantiate()
+	if prepared_node == null:
+		_fail_request(canonical_url, request_id)
+		return
 	var prepared_page := entry.page as Page
 	prepared_page.node = prepared_node
 	prepared_node.set_meta(PAGE_CONTEXT_META, prepared_page)
@@ -255,6 +258,7 @@ func _fail_request(canonical_url: String, request_id: int) -> void:
 	var entry: Dictionary = _get_request(canonical_url, request_id)
 	if entry.is_empty():
 		return
+	push_error('Router: failed to prepare scene "%s" for "%s".' % [entry.page_path, canonical_url])
 	_remove_entry(canonical_url)
 	request_updated.emit(canonical_url)
 

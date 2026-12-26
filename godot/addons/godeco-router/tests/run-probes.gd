@@ -2,7 +2,7 @@ extends SceneTree
 
 ## Discovers every probe script in tests/probes/ and runs each in its own headless Godot
 ## process, printing a PASS/FAIL summary and exiting non-zero if any probe failed.
-const PROBE_DIRECTORY: String = "res://addons/godot-router/tests/probes"
+const PROBE_DIRECTORY: String = "res://addons/godeco-router/tests/probes"
 const PROBE_TIMEOUT_SECONDS: float = 60.0
 
 func _initialize() -> void:
@@ -11,12 +11,12 @@ func _initialize() -> void:
 func _run() -> void:
 	var probes: PackedStringArray = _discover_probes()
 	if probes.is_empty():
-		_emit_error("Godot Router test suite failed: no probe scripts found in %s." % PROBE_DIRECTORY)
+		_emit_error("Godeco Router test suite failed: no probe scripts found in %s." % PROBE_DIRECTORY)
 		quit(1)
 		return
 
 	print("\n=========================================")
-	print("🚀 Starting Godot Router Test Suite")
+	print("🚀 Starting Godeco Router Test Suite")
 	print("=========================================\n")
 
 	var failed_probes: PackedStringArray = []
@@ -71,12 +71,12 @@ func _run() -> void:
 func _emit_error(message: String) -> void:
 	print("❌ " + message)
 	if OS.get_environment("GITHUB_ACTIONS") == "true":
-		print("::error title=Godot Router probe failure::%s" % message)
+		print("::error title=Godeco Router probe failure::%s" % message)
 
 func _discover_probes() -> PackedStringArray:
 	var directory: DirAccess = DirAccess.open(PROBE_DIRECTORY)
 	if directory == null:
-		_emit_error("Godot Router test suite could not open %s." % PROBE_DIRECTORY)
+		_emit_error("Godeco Router test suite could not open %s." % PROBE_DIRECTORY)
 		return []
 
 	var probes: PackedStringArray = []

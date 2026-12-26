@@ -66,7 +66,10 @@ static func fs_path_to_url(fs_path: String) -> String:
 static func scene_path_to_fs_path(scene_path: String, base_path: String, page_name: String) -> String:
 	while base_path.ends_with("/") and not base_path.ends_with("://"):
 		base_path = base_path.trim_suffix("/")
-	if not scene_path.begins_with(base_path):
+	var base_prefix: String = base_path
+	if not base_prefix.ends_with("/"):
+		base_prefix += "/"
+	if not scene_path.begins_with(base_prefix):
 		return ""
 	if not is_page_scene(scene_path, page_name):
 		return ""
@@ -180,10 +183,20 @@ static func register_route_entry(node: Node, active_routes: Dictionary) -> void:
 	route.node = node
 	active_routes[node.scene_file_path] = route
 
+static func instantiate_scene(scene_path: String) -> Node:
+	var scene: PackedScene = load(scene_path) as PackedScene
+	if scene == null:
+		push_error('Router: failed to load scene "%s".' % scene_path)
+		return null
+	var instance: Node = scene.instantiate()
+	if instance == null:
+		push_error('Router: failed to instantiate scene "%s".' % scene_path)
+	return instance
+
 ## Builds the layout chain for [param new_segments] starting at [param start_index] (exclusive of
 ## everything at/before it), then the final page scene. Continues an already-started chain via
 ## [param initial_root]/[param initial_parent] (used when a root layout was built beforehand).
-## Returns {} on failure (missing page scene), else {"root": Node, "page": Node}.
+## Returns {} on failure, else {"root": Node, "page": Node}.
 static func build_branch(
 	new_segments: PackedStringArray,
 	start_index: int,
@@ -204,7 +217,10 @@ static func build_branch(
 		if layout_path == "":
 			continue
 
-		var layout_instance: Node = load(layout_path).instantiate()
+		var layout_instance: Node = instantiate_scene(layout_path)
+		if layout_instance == null:
+			_free_unmounted_branch(first_new_node, prepared_page_instance)
+			return {}
 		apply_debug_route_name(layout_instance, config.layout_name, config.page_name)
 		register_route_entry(layout_instance, active_routes)
 
@@ -219,6 +235,7 @@ static func build_branch(
 	var page_path: String = resolve_scene(base_path.path_join(route_path), config.page_name, extensions)
 	if page_path == "":
 		push_error("RouterUtils: missing page scene at '%s'" % base_path.path_join(route_path))
+		_free_unmounted_branch(first_new_node, prepared_page_instance)
 		return {}
 
 	var page_instance: Node = null
@@ -227,7 +244,10 @@ static func build_branch(
 		assert(prepared_page_instance.scene_file_path == page_path, "RouterUtils: prepared page instance must have the same path as the expected page.\nprepared page path: %s\npage path: %s" % [prepared_page_instance.scene_file_path, page_path])
 		page_instance = prepared_page_instance
 	else:
-		page_instance = load(page_path).instantiate()
+		page_instance = instantiate_scene(page_path)
+		if page_instance == null:
+			_free_unmounted_branch(first_new_node, prepared_page_instance)
+			return {}
 
 	apply_debug_route_name(page_instance, config.layout_name, config.page_name)
 	register_route_entry(page_instance, active_routes)
@@ -238,3 +258,9 @@ static func build_branch(
 		mount_into_outlet(current_parent, page_instance)
 
 	return {"root": first_new_node, "page": page_instance}
+
+static func _free_unmounted_branch(branch: Node, prepared_page: Node) -> void:
+	if is_instance_valid(branch):
+		branch.free()
+	if is_instance_valid(prepared_page):
+		prepared_page.free()

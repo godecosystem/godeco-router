@@ -1,6 +1,6 @@
 extends SceneTree
 
-const ROUTE_PATTERN: Script = preload("res://addons/godot-router/scripts/routing/route-pattern.gd")
+const ROUTE_PATTERN: Script = preload("res://addons/godeco-router/scripts/routing/route-pattern.gd")
 
 class FakeMatchers:
 	extends RefCounted
@@ -29,5 +29,5 @@ func _initialize() -> void:
 	assert(required.structure_key() == "s:history/p")
 	assert(matched.precedence_key() == PackedInt32Array([3, 2]))
 
-	print("Godot Router route pattern probe passed.")
+	print("Godeco Router route pattern probe passed.")
 	quit()

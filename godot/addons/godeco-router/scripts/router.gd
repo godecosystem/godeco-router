@@ -12,11 +12,11 @@ signal before_transition(navigation: Navigation)
 
 const _SCENE_EXTENSIONS: PackedStringArray = ["tscn", "scn"]
 const _RESOURCE_EXTENSIONS: PackedStringArray = ["tres", "res"]
-const _ROUTE_INDEX_SCRIPT: Script = preload("res://addons/godot-router/scripts/routing/route-index.gd")
-const _PREPARED_ROUTE_STORE_SCRIPT: Script = preload("res://addons/godot-router/scripts/navigation/prepared-route-store.gd")
-const _NAVIGATION_DRIVER_SCRIPT: Script = preload("res://addons/godot-router/scripts/navigation/navigation-driver.gd")
+const _ROUTE_INDEX_SCRIPT: Script = preload("res://addons/godeco-router/scripts/routing/route-index.gd")
+const _PREPARED_ROUTE_STORE_SCRIPT: Script = preload("res://addons/godeco-router/scripts/navigation/prepared-route-store.gd")
+const _NAVIGATION_DRIVER_SCRIPT: Script = preload("res://addons/godeco-router/scripts/navigation/navigation-driver.gd")
 
-var _config: RouterConfig = preload("res://addons/godot-router/router_config.tres")
+var _config: RouterConfig = preload("res://addons/godeco-router/router_config.tres")
 var _page: Page = Page.new()
 var _route_index: RefCounted
 var _prepared_store: RefCounted
@@ -78,23 +78,26 @@ func unpreload_route(raw_url: String) -> Error:
 func clear_preload_cache() -> void:
 	_prepared_store.clear()
 
-## Navigates to [param raw_url]. May be called without await; when awaited, returns after all holds,
-## transition tracks, scene cleanup, history updates, and [signal after_navigate] complete.
-func goto(raw_url: String) -> bool:
-	return await _navigation_driver.goto(raw_url)
+## Attempts navigation to [param raw_url]. Awaiting waits for the attempt, not necessarily success.
+func goto(raw_url: String) -> void:
+	await _navigation_driver.goto(raw_url)
 
-## Navigates to the previous history entry. Returns false at the boundary or during navigation.
-func back() -> bool:
-	return await _navigation_driver.back()
+## Attempts navigation to the previous history entry. Does nothing at the boundary or during navigation.
+func back() -> void:
+	await _navigation_driver.back()
 
-## Navigates to the next history entry. Returns false at the boundary or during navigation.
-func forward() -> bool:
-	return await _navigation_driver.forward()
+## Attempts navigation to the next history entry. Does nothing at the boundary or during navigation.
+func forward() -> void:
+	await _navigation_driver.forward()
 
-## Returns whether a previous history entry can currently be navigated to.
+## Returns whether a previous committed history entry exists, independent of navigation activity.
 func can_go_back() -> bool:
 	return _navigation_driver.can_go_back()
 
-## Returns whether a next history entry can currently be navigated to.
+## Returns whether a next committed history entry exists, independent of navigation activity.
 func can_go_forward() -> bool:
 	return _navigation_driver.can_go_forward()
+
+## Returns whether a navigation attempt is active, including during completion signals.
+func is_navigating() -> bool:
+	return _navigation_driver.is_navigation_active()

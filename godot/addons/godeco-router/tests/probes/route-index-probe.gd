@@ -2,14 +2,14 @@ extends SceneTree
 
 ## Verifies RouteIndex's route-folder scanning: URL derivation (group-folder stripping), route
 ## lookup by URL/prefix, and layout/page metadata inheritance for nested routes.
-const ROUTER_CONFIG_SCRIPT: Script = preload("res://addons/godot-router/scripts/router-config.gd")
-const ROUTE_INDEX_SCRIPT: Script = preload("res://addons/godot-router/scripts/routing/route-index.gd")
-const PAGE_METADATA_SCRIPT: Script = preload("res://addons/godot-router/scripts/metadata/route-page-metadata.gd")
-const LAYOUT_METADATA_SCRIPT: Script = preload("res://addons/godot-router/scripts/metadata/route-layout-metadata.gd")
+const ROUTER_CONFIG_SCRIPT: Script = preload("res://addons/godeco-router/scripts/router-config.gd")
+const ROUTE_INDEX_SCRIPT: Script = preload("res://addons/godeco-router/scripts/routing/route-index.gd")
+const PAGE_METADATA_SCRIPT: Script = preload("res://addons/godeco-router/scripts/metadata/route-page-metadata.gd")
+const LAYOUT_METADATA_SCRIPT: Script = preload("res://addons/godeco-router/scripts/metadata/route-layout-metadata.gd")
 const SCENE_EXTENSIONS: PackedStringArray = ["tscn", "scn"]
 const RESOURCE_EXTENSIONS: PackedStringArray = ["tres", "res"]
-const FIXTURE_ROOT: String = "user://godot-router-index-probe"
-const MATCHER_ROOT: String = "user://godot-router-index-params"
+const FIXTURE_ROOT: String = "user://godeco-router-index-probe"
+const MATCHER_ROOT: String = "user://godeco-router-index-params"
 
 var _failures: PackedStringArray = []
 
@@ -54,7 +54,7 @@ func _run() -> void:
 
 	_remove_fixture()
 	if _failures.is_empty():
-		print("Godot Router route index probe passed.")
+		print("Godeco Router route index probe passed.")
 		quit()
 	else:
 		for failure: String in _failures:

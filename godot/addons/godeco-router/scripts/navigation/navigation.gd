@@ -60,13 +60,13 @@ func _await_transition() -> void:
 	_completed_transitions = 0
 
 	for cb: Callable in transitions:
-		if cb.is_valid():
-			_run_transition(cb)
+		_run_transition(cb)
 
 	while _completed_transitions < transitions.size():
 		await _transition_completed
 
 func _run_transition(cb: Callable) -> void:
-	await cb.call()
+	if cb.is_valid():
+		await cb.call()
 	_completed_transitions += 1
 	_transition_completed.emit()
