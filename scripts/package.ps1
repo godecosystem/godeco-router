@@ -9,6 +9,7 @@ if (Test-Path -LiteralPath $output) {
     throw "Package already exists: $output. Remove it explicitly before rebuilding."
 }
 New-Item -ItemType Directory -Path $outputDir -Force | Out-Null
+Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [IO.Compression.ZipFile]::Open($output, [IO.Compression.ZipArchiveMode]::Create)
 try {
