@@ -50,11 +50,10 @@ static func fs_path_to_url(fs_path: String) -> String:
 	if fs_path == "":
 		return "/"
 
-	var is_not_group: Callable = func(segment: String) -> bool:
-		return not (segment.begins_with("(") and segment.ends_with(")"))
-
-	var parts: Array = fs_path.split("/", false)
-	var filtered_parts: PackedStringArray = parts.filter(is_not_group)
+	var filtered_parts: PackedStringArray = []
+	for segment: String in fs_path.split("/", false):
+		if not (segment.begins_with("(") and segment.ends_with(")")):
+			filtered_parts.append(segment)
 
 	if filtered_parts.is_empty():
 		return "/"

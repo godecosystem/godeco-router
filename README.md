@@ -6,7 +6,7 @@ Its API, installation instructions, tests, and license are documented in the [ad
 This project targets a fresh 1.0.0 release.
 It is not a published release.
 
-## Test
+## Testing
 
 The project and build workflow target Godot 4.8.
 The workflows have not yet been tested on GitHub.
@@ -20,7 +20,7 @@ godot --headless --path godot --script res://addons/godeco-router/tests/run-prob
 
 ## Releases
 
-The **Test and build** workflow imports the project, runs the router probes, and uploads an addon ZIP.
+The **Test and build** workflow runs on pushes and pull requests, imports the project, runs the router probes, and uploads an addon ZIP.
 **Prepare release** is run manually on `main`; it reruns the same checks and builds before creating a draft GitHub Release.
 Review its notes and package, then publish the draft yourself.
 

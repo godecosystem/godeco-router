@@ -1,6 +1,7 @@
 # Godeco Router
 
-Godeco Router is a file-based routing system for Godot 4.x, inspired by SvelteKit.
+Godeco Router is a file-based routing system for Godot, inspired by SvelteKit.
+Its development project targets Godot 4.8.
 Routes are plain folders under a configurable base path (`res://routes/` by default); a folder's `+layout` and `+page` scenes are discovered automatically and mounted into `RouterSlot` nodes as the player navigates between URLs.
 
 `RouterConfig.base_path` accepts paths with or without a trailing slash; both forms are normalized to the same route root.
@@ -169,7 +170,7 @@ Layout metadata is inherited by every nested route.
 
 ## Testing
 
-Run the probe suite with:
+From the Godot project root, run the probe suite with:
 
 ```powershell title="addons/godeco-router/tests/run-probes.gd"
 godot --headless --path . --script res://addons/godeco-router/tests/run-probes.gd
