@@ -1,4 +1,4 @@
-class_name MatcherRegistry
+class_name GodecoMatcherRegistry
 extends RefCounted
 
 var params_path: String
@@ -17,10 +17,10 @@ func _get_matcher(name: String) -> Object:
 	if _matchers.has(name):
 		return _matchers[name]
 	var path: String = params_path.path_join(name + ".gd")
-	assert(ResourceLoader.exists(path), 'Router: matcher "%s" was not found at "%s".' % [name, path])
+	assert(ResourceLoader.exists(path), 'GodecoRouter: matcher "%s" was not found at "%s".' % [name, path])
 	var script: Script = load(path)
-	assert(script != null and script.can_instantiate(), 'Router: matcher "%s" could not be instantiated.' % name)
+	assert(script != null and script.can_instantiate(), 'GodecoRouter: matcher "%s" could not be instantiated.' % name)
 	var matcher: Object = script.new()
-	assert(matcher.has_method("match"), 'Router: matcher "%s" must implement match(value: String) -> bool.' % name)
+	assert(matcher.has_method("match"), 'GodecoRouter: matcher "%s" must implement match(value: String) -> bool.' % name)
 	_matchers[name] = matcher
 	return matcher

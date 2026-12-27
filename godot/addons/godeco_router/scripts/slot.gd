@@ -1,5 +1,5 @@
 @tool
-class_name RouterSlot
+class_name GodecoRouterSlot
 extends Node
 
 func _notification(what: int) -> void:
@@ -11,5 +11,5 @@ func _get_configuration_warnings() -> PackedStringArray:
 		return PackedStringArray()
 
 	return PackedStringArray([
-		"RouterSlot currently has children. Router navigation will replace all children under this node at runtime."
+		"GodecoRouterSlot currently has children. GodecoRouter navigation will replace all children under this node at runtime."
 	])

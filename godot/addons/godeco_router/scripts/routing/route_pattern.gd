@@ -1,4 +1,4 @@
-class_name RoutePattern
+class_name GodecoRoutePattern
 extends RefCounted
 
 enum SegmentType {
@@ -14,8 +14,8 @@ var segments: Array[Dictionary] = []
 var is_dynamic: bool
 
 ## Parses [param pattern_url] into a route pattern associated with [param filesystem_route_id].
-static func create(pattern_url: String, filesystem_route_id: String) -> RoutePattern:
-	var pattern := RoutePattern.new()
+static func create(pattern_url: String, filesystem_route_id: String) -> GodecoRoutePattern:
+	var pattern := GodecoRoutePattern.new()
 	pattern.url = pattern_url
 	pattern.route_id = filesystem_route_id
 	pattern._parse()
@@ -91,25 +91,25 @@ func _parse() -> void:
 		var segment: Dictionary = _parse_segment(raw)
 		if segment.type != SegmentType.STATIC:
 			is_dynamic = true
-			assert(_is_valid_name(segment.name), 'Router: invalid route parameter name "%s" in "%s".' % [segment.name, route_id])
-			assert(not names.has(segment.name), 'Router: duplicate route parameter "%s" in "%s".' % [segment.name, route_id])
+			assert(_is_valid_name(segment.name), 'GodecoRouter: invalid route parameter name "%s" in "%s".' % [segment.name, route_id])
+			assert(not names.has(segment.name), 'GodecoRouter: duplicate route parameter "%s" in "%s".' % [segment.name, route_id])
 			names[segment.name] = true
 		if segment.type == SegmentType.REST:
-			assert(index == raw_segments.size() - 1, 'Router: rest parameter must be the final segment in "%s".' % route_id)
+			assert(index == raw_segments.size() - 1, 'GodecoRouter: rest parameter must be the final segment in "%s".' % route_id)
 		segments.append(segment)
 
 func _parse_segment(raw: String) -> Dictionary:
 	if not ("[" in raw or "]" in raw):
 		return {"type": SegmentType.STATIC, "value": raw.uri_decode()}
-	assert(raw.begins_with("[") and raw.ends_with("]") and raw.count("[") == 1 and raw.count("]") == 1, 'Router: unsupported route segment "%s" in "%s".' % [raw, route_id])
+	assert(raw.begins_with("[") and raw.ends_with("]") and raw.count("[") == 1 and raw.count("]") == 1, 'GodecoRouter: unsupported route segment "%s" in "%s".' % [raw, route_id])
 
 	var inner: String = raw.trim_prefix("[").trim_suffix("]")
-	assert(not inner.is_empty() and not inner.begins_with("["), 'Router: unsupported route segment "%s" in "%s".' % [raw, route_id])
+	assert(not inner.is_empty() and not inner.begins_with("["), 'GodecoRouter: unsupported route segment "%s" in "%s".' % [raw, route_id])
 	if inner.begins_with("..."):
 		return {"type": SegmentType.REST, "name": inner.trim_prefix("...")}
 	if "=" in inner:
 		var parts: PackedStringArray = inner.split("=", true, 1)
-		assert(parts.size() == 2 and _is_valid_name(parts[1]), 'Router: invalid matcher segment "%s" in "%s".' % [raw, route_id])
+		assert(parts.size() == 2 and _is_valid_name(parts[1]), 'GodecoRouter: invalid matcher segment "%s" in "%s".' % [raw, route_id])
 		return {"type": SegmentType.MATCHER, "name": parts[0], "matcher": parts[1]}
 	return {"type": SegmentType.PARAMETER, "name": inner}
 

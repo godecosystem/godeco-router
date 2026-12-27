@@ -29,7 +29,7 @@ jobs:
       - name: Import project
         run: godot --headless --path godot --editor --quit
       - name: Run router probes
-        run: godot --headless --path godot --script res://addons/godeco-router/tests/run-probes.gd
+        run: godot --headless --path godot --script res://addons/godeco_router/tests/run_probes.gd
       - name: Package addon
         env:
           RELEASE_VERSION: ${{ inputs.version }}
@@ -39,8 +39,8 @@ jobs:
           staging="$(mktemp -d)"
           trap 'rm -rf "$staging"' EXIT
           mkdir -p "$staging/addons"
-          cp -a godot/addons/godeco-router "$staging/addons/"
-          plugin="$staging/addons/godeco-router/plugin.cfg"
+          cp -a godot/addons/godeco_router "$staging/addons/"
+          plugin="$staging/addons/godeco_router/plugin.cfg"
           count="$(grep -Ec '^version="[^"]*"$' "$plugin" || true)"
           if [[ "$count" != "1" ]]; then
             echo "::error::Expected exactly one version in plugin.cfg."
@@ -55,7 +55,7 @@ jobs:
             exit 1
           fi
           sed -i "s/^version=\"[^\"]*\"$/version=\"$version\"/" "$plugin"
-          test -f "$staging/addons/godeco-router/LICENSE"
+          test -f "$staging/addons/godeco_router/LICENSE"
           cd "$staging"
           zip -qr "$RUNNER_TEMP/godeco-router.zip" addons
       - uses: actions/upload-artifact@v4

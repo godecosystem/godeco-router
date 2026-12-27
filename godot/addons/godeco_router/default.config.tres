@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="RouterConfig" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="GodecoRouterConfig" format=3 uid="uid://b4lggiqos50cc"]
 
-[ext_resource type="Script" path="res://addons/godeco-router/scripts/router-config.gd" id="1"]
+[ext_resource type="Script" uid="uid://cijgyocu7q0hg" path="res://addons/godeco_router/scripts/router_config.gd" id="1"]
 
 [resource]
 script = ExtResource("1")

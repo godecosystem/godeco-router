@@ -2,10 +2,10 @@ extends SceneTree
 
 ## Verifies RouteIndex's route-folder scanning: URL derivation (group-folder stripping), route
 ## lookup by URL/prefix, and layout/page metadata inheritance for nested routes.
-const ROUTER_CONFIG_SCRIPT: Script = preload("res://addons/godeco-router/scripts/router-config.gd")
-const ROUTE_INDEX_SCRIPT: Script = preload("res://addons/godeco-router/scripts/routing/route-index.gd")
-const PAGE_METADATA_SCRIPT: Script = preload("res://addons/godeco-router/scripts/metadata/route-page-metadata.gd")
-const LAYOUT_METADATA_SCRIPT: Script = preload("res://addons/godeco-router/scripts/metadata/route-layout-metadata.gd")
+const ROUTER_CONFIG_SCRIPT: Script = preload("res://addons/godeco_router/scripts/router_config.gd")
+const ROUTE_INDEX_SCRIPT: Script = preload("res://addons/godeco_router/scripts/routing/route_index.gd")
+const PAGE_METADATA_SCRIPT: Script = preload("res://addons/godeco_router/scripts/metadata/route_page_metadata.gd")
+const LAYOUT_METADATA_SCRIPT: Script = preload("res://addons/godeco_router/scripts/metadata/route_layout_metadata.gd")
 const SCENE_EXTENSIONS: PackedStringArray = ["tscn", "scn"]
 const RESOURCE_EXTENSIONS: PackedStringArray = ["tres", "res"]
 const FIXTURE_ROOT: String = "user://godeco-router-index-probe"
@@ -20,7 +20,7 @@ func _run() -> void:
 	_remove_fixture()
 	_build_fixture()
 
-	var config: RouterConfig = ROUTER_CONFIG_SCRIPT.new()
+	var config: GodecoRouterConfig = ROUTER_CONFIG_SCRIPT.new()
 	config.base_path = FIXTURE_ROOT
 	config.params_path = MATCHER_ROOT
 	config.auto_bootstrap = false
@@ -34,22 +34,22 @@ func _run() -> void:
 	_check(route_index.get_route("/shop/not-an-integer").route_id == "(group)/shop/[slug]", "a plain parameter route handles values rejected by a matcher")
 	_check(route_index.get_route("/files/a/b").route_id == "files/[...path]", "a rest route captures multiple URL segments")
 
-	var shop_route: RouteInfo = route_index.get_route("/shop")
+	var shop_route: GodecoRouteInfo = route_index.get_route("/shop")
 	_check(shop_route != null and shop_route.route_id == "(group)/shop", "route_id retains the filesystem group folder")
 	_check(shop_route.layout_metadata.size() == 1, "a route's own layout metadata is captured")
 	_check(shop_route.page_metadata == null, "a route without page metadata leaves it unset")
 
-	var items_route: RouteInfo = route_index.get_route("/shop/items")
+	var items_route: GodecoRouteInfo = route_index.get_route("/shop/items")
 	_check(items_route != null and items_route.layout_metadata.size() == 1, "layout metadata is inherited by nested routes")
 	_check(items_route.page_metadata != null, "a route's own page metadata is captured")
-	_check(is_instance_of(items_route.get_page_metadata(), PAGE_METADATA_SCRIPT), "page metadata resolves to a RoutePageMetadata instance")
-	_check(is_instance_of(items_route.get_layout_metadata()[0], LAYOUT_METADATA_SCRIPT), "layout metadata resolves to RouteLayoutMetadata instances")
+	_check(is_instance_of(items_route.get_page_metadata(), PAGE_METADATA_SCRIPT), "page metadata resolves to a GodecoRoutePageMetadata instance")
+	_check(is_instance_of(items_route.get_layout_metadata()[0], LAYOUT_METADATA_SCRIPT), "layout metadata resolves to GodecoRouteLayoutMetadata instances")
 
-	var about_route: RouteInfo = route_index.get_route("/about")
+	var about_route: GodecoRouteInfo = route_index.get_route("/about")
 	_check(about_route != null and about_route.layout_metadata.is_empty(), "routes with no ancestor layout metadata have an empty list")
 
-	var group_routes: Array[RouteInfo] = route_index.get_routes("(group)/shop")
-	_check(group_routes.map(func(route: RouteInfo) -> String: return route.url) == ["/shop", "/shop/[id=integer]", "/shop/[slug]", "/shop/items"], "get_routes includes literal and parameterized routes sorted by URL")
+	var group_routes: Array[GodecoRouteInfo] = route_index.get_routes("(group)/shop")
+	_check(group_routes.map(func(route: GodecoRouteInfo) -> String: return route.url) == ["/shop", "/shop/[id=integer]", "/shop/[slug]", "/shop/items"], "get_routes includes literal and parameterized routes sorted by URL")
 	_check(route_index.get_routes("about").size() == 1, "get_routes matches an exact route_id")
 
 	_remove_fixture()

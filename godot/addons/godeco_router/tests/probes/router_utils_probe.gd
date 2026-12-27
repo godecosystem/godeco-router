@@ -1,8 +1,8 @@
 extends SceneTree
 
-## Verifies RouterUtils' stateless helpers: URL parsing/normalization, group-folder stripping,
-## scene-name matching, and extension resolution — no scene tree or Router instance needed.
-const ROUTER_UTILS: Script = preload("res://addons/godeco-router/scripts/router-utils.gd")
+## Verifies GodecoRouterUtils' stateless helpers: URL parsing/normalization, group-folder stripping,
+## scene-name matching, and extension resolution — no scene tree or GodecoRouter instance needed.
+const ROUTER_UTILS: Script = preload("res://addons/godeco_router/scripts/router_utils.gd")
 
 var _failures: PackedStringArray = []
 

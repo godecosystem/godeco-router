@@ -1,6 +1,6 @@
 extends SceneTree
 
-const NAVIGATION_HISTORY: Script = preload("res://addons/godeco-router/scripts/navigation/navigation-history.gd")
+const NAVIGATION_HISTORY: Script = preload("res://addons/godeco_router/scripts/navigation/navigation_history.gd")
 
 func _initialize() -> void:
 	var history: RefCounted = NAVIGATION_HISTORY.new(3)

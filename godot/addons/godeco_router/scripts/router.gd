@@ -1,48 +1,49 @@
 extends Node
 
 ## Fires before anything is loaded. Listeners may cancel or register sequential holds.
-signal before_navigate(navigation: Navigation)
+signal before_navigate(navigation: GodecoNavigation)
 
 ## Fires after the destination is committed and [member page] has been rebuilt.
-signal after_navigate(navigation: Navigation)
+signal after_navigate(navigation: GodecoNavigation)
 
 ## Fires once the incoming root is ready. Replacement navigation also provides the live outgoing
 ## sibling root. Listeners may register concurrent visual tracks.
-signal before_transition(navigation: Navigation)
+signal before_transition(navigation: GodecoNavigation)
 
 const _SCENE_EXTENSIONS: PackedStringArray = ["tscn", "scn"]
 const _RESOURCE_EXTENSIONS: PackedStringArray = ["tres", "res"]
-const _ROUTE_INDEX_SCRIPT: Script = preload("res://addons/godeco-router/scripts/routing/route-index.gd")
-const _PREPARED_ROUTE_STORE_SCRIPT: Script = preload("res://addons/godeco-router/scripts/navigation/prepared-route-store.gd")
-const _NAVIGATION_DRIVER_SCRIPT: Script = preload("res://addons/godeco-router/scripts/navigation/navigation-driver.gd")
-const _CONFIG_PATH = preload("res://addons/godeco-router/scripts/router-config-path.gd")
-const _DEFAULT_CONFIG: RouterConfig = preload("res://addons/godeco-router/default.config.tres")
+const _ROUTE_INDEX_SCRIPT: Script = preload("res://addons/godeco_router/scripts/routing/route_index.gd")
+const _PREPARED_ROUTE_STORE_SCRIPT: Script = preload("res://addons/godeco_router/scripts/navigation/prepared_route_store.gd")
+const _NAVIGATION_DRIVER_SCRIPT: Script = preload("res://addons/godeco_router/scripts/navigation/navigation_driver.gd")
+const _CONFIG_PATH_SETTING: String = "godecosystem/router/config_path"
+const _DEFAULT_CONFIG_PATH: String = "res://godeco_router.config.tres"
+const _FALLBACK_CONFIG_PATH: String = "res://addons/godeco_router/default.config.tres"
 
-var _config: RouterConfig
-var _page: Page = Page.new()
+var _config: GodecoRouterConfig
+var _page: GodecoPage = GodecoPage.new()
 var _route_index: RefCounted
 var _prepared_store: RefCounted
 var _navigation_driver: RefCounted
 
 ## Current page information.
-var page: Page:
+var page: GodecoPage:
 	get:
 		return _page
 
 func _ready() -> void:
-	var configured_path: Variant = ProjectSettings.get_setting(_CONFIG_PATH.CONFIG_PATH_SETTING, _CONFIG_PATH.DEFAULT_CONFIG_PATH)
+	var configured_path: Variant = ProjectSettings.get_setting(_CONFIG_PATH_SETTING, _DEFAULT_CONFIG_PATH)
 	if not configured_path is String or configured_path.is_empty():
 		push_error("Godeco Router: the configured config path must be a non-empty resource path string.")
 		return
-	if not ResourceLoader.exists(configured_path):
+	var config_path: String = configured_path
+	if not ResourceLoader.exists(config_path):
 		push_warning("Godeco Router: configuration not found at '%s'; using '%s'." % [
-			configured_path, _CONFIG_PATH.FALLBACK_CONFIG_PATH,
+			config_path, _FALLBACK_CONFIG_PATH,
 		])
-		_config = _DEFAULT_CONFIG
-	else:
-		_config = load(configured_path) as RouterConfig
+		config_path = _FALLBACK_CONFIG_PATH
+	_config = load(config_path) as GodecoRouterConfig
 	if _config == null:
-		push_error("Godeco Router: configuration must be a RouterConfig: %s" % configured_path)
+		push_error("Godeco Router: configuration must be a GodecoRouterConfig: %s" % config_path)
 		return
 	_route_index = _ROUTE_INDEX_SCRIPT.new(_config, _SCENE_EXTENSIONS, _RESOURCE_EXTENSIONS)
 	_route_index.build()
@@ -65,11 +66,11 @@ func get_available_routes() -> PackedStringArray:
 
 ## Every route under [param route_id_prefix], sorted by URL. The prefix uses filesystem route
 ## segments, so group folders remain queryable even though URLs omit them.
-func get_routes(route_id_prefix: String = "") -> Array[RouteInfo]:
+func get_routes(route_id_prefix: String = "") -> Array[GodecoRouteInfo]:
 	return _route_index.get_routes(route_id_prefix)
 
 ## Returns the route descriptor matching [param raw_url], or null when no route matches.
-func get_route(raw_url: String) -> RouteInfo:
+func get_route(raw_url: String) -> GodecoRouteInfo:
 	return _route_index.get_route(raw_url)
 
 ## Returns whether [param raw_url] matches a known static or parameterized route.
@@ -77,7 +78,7 @@ func has_route(raw_url: String) -> bool:
 	return _route_index.has_route(raw_url)
 
 ## Returns the destination page context associated with [param node]'s route branch.
-func get_page(node: Node) -> Page:
+func get_page(node: Node) -> GodecoPage:
 	return _navigation_driver.get_page(node)
 
 ## Requests preparation and returns immediately. [constant OK] means the valid route is active,

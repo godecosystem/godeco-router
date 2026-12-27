@@ -15,8 +15,8 @@ config/features=PackedStringArray("4.8", "GL Compatibility")
 
 [autoload]
 
-Router="*res://addons/godeco-router/scripts/router.gd"
+GodecoRouter="*res://addons/godeco_router/scripts/router.gd"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/godeco-router/plugin.cfg")
+enabled=PackedStringArray("res://addons/godeco_router/plugin.cfg")

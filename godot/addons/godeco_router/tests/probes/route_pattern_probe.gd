@@ -1,8 +1,8 @@
 extends SceneTree
 
-const ROUTE_PATTERN: Script = preload("res://addons/godeco-router/scripts/routing/route-pattern.gd")
+const ROUTE_PATTERN: Script = preload("res://addons/godeco_router/scripts/routing/route_pattern.gd")
 
-class FakeMatchers:
+class GodecoFakeMatchers:
 	extends RefCounted
 
 	func matches(name: String, value: String) -> bool:
@@ -20,8 +20,8 @@ func _initialize() -> void:
 	assert(required.match("/history/run-1/extra").is_empty())
 
 	var matched: RefCounted = ROUTE_PATTERN.create("/runs/[id=integer]", "runs/[id=integer]")
-	assert(matched.match("/runs/42", FakeMatchers.new()).params == {"id": "42"})
-	assert(matched.match("/runs/nope", FakeMatchers.new()).is_empty())
+	assert(matched.match("/runs/42", GodecoFakeMatchers.new()).params == {"id": "42"})
+	assert(matched.match("/runs/nope", GodecoFakeMatchers.new()).is_empty())
 
 	var rest: RefCounted = ROUTE_PATTERN.create("/files/[...path]", "files/[...path]")
 	assert(rest.match("/files").params == {"path": ""})

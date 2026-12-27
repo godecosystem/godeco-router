@@ -1,5 +1,5 @@
-class_name Page
-extends Route
+class_name GodecoPage
+extends GodecoRoute
 
 var url: String
 var route_id: String

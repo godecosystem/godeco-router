@@ -1,23 +1,23 @@
 extends RefCounted
 
-const NAVIGATION_HISTORY_SCRIPT: Script = preload("res://addons/godeco-router/scripts/navigation/navigation-history.gd")
+const NAVIGATION_HISTORY_SCRIPT: Script = preload("res://addons/godeco_router/scripts/navigation/navigation_history.gd")
 const PAGE_CONTEXT_META: StringName = &"_router_page_context"
 
 enum HistoryAction { PUSH, BACK, FORWARD }
 
-var page: Page
+var page: GodecoPage
 
 var _host: Node
-var _config: RouterConfig
+var _config: GodecoRouterConfig
 var _route_index: RefCounted
 var _prepared_store: RefCounted
 var _scene_extensions: PackedStringArray
 var _history: RefCounted
-var _active_routes: Dictionary[String, Route] = {}
+var _active_routes: Dictionary[String, GodecoRoute] = {}
 var _is_navigating: bool = false
 var _navigation_target_url: String = ""
 
-func _init(host: Node, config: RouterConfig, route_index: RefCounted, scene_extensions: PackedStringArray, initial_page: Page) -> void:
+func _init(host: Node, config: GodecoRouterConfig, route_index: RefCounted, scene_extensions: PackedStringArray, initial_page: GodecoPage) -> void:
 	_host = host
 	_config = config
 	_route_index = route_index
@@ -32,21 +32,21 @@ func bootstrap() -> void:
 	var current: Node = _host.get_tree().current_scene
 	if current == null:
 		return
-	var fs_path: String = RouterUtils.scene_path_to_fs_path(current.scene_file_path, _config.base_path, _config.page_name)
+	var fs_path: String = GodecoRouterUtils.scene_path_to_fs_path(current.scene_file_path, _config.base_path, _config.page_name)
 	if fs_path == "":
 		return
-	_bootstrap_current_scene(current, RouterUtils.fs_path_to_url(fs_path))
+	_bootstrap_current_scene(current, GodecoRouterUtils.fs_path_to_url(fs_path))
 
 func _bootstrap_current_scene(current: Node, url: String) -> void:
 	await goto(url)
 	if is_instance_valid(current) and page.url == url:
 		current.queue_free()
 
-func get_page(node: Node) -> Page:
+func get_page(node: Node) -> GodecoPage:
 	var current: Node = node
 	while current != null:
 		if current.has_meta(PAGE_CONTEXT_META):
-			return current.get_meta(PAGE_CONTEXT_META) as Page
+			return current.get_meta(PAGE_CONTEXT_META) as GodecoPage
 		current = current.get_parent()
 	return null
 
@@ -85,15 +85,15 @@ func _navigate(raw_url: String, history_action: HistoryAction) -> void:
 
 func _navigate_unlocked(raw_url: String, history_action: HistoryAction) -> void:
 	var outgoing_canonical_url: String = _get_current_canonical_url()
-	var parsed: Dictionary = RouterUtils.parse_url(raw_url)
-	var url_path: String = RouterUtils.normalize_url(parsed.path)
-	var query_params: Dictionary[String, String] = RouterUtils.to_string_dictionary(parsed.query_params)
+	var parsed: Dictionary = GodecoRouterUtils.parse_url(raw_url)
+	var url_path: String = GodecoRouterUtils.normalize_url(parsed.path)
+	var query_params: Dictionary[String, String] = GodecoRouterUtils.to_string_dictionary(parsed.query_params)
 	var resolved: Dictionary = _route_index.resolve(url_path)
 	if resolved.is_empty():
-		push_warning('Router: no route matches "%s".' % raw_url)
+		push_warning('GodecoRouter: no route matches "%s".' % raw_url)
 		return
-	var route: RouteInfo = resolved.route
-	var params: Dictionary[String, String] = RouterUtils.to_string_dictionary(resolved.params)
+	var route: GodecoRouteInfo = resolved.route
+	var params: Dictionary[String, String] = GodecoRouterUtils.to_string_dictionary(resolved.params)
 	if url_path == page.url and params == page.params and query_params == page.query_params:
 		return
 
@@ -104,7 +104,7 @@ func _navigate_unlocked(raw_url: String, history_action: HistoryAction) -> void:
 	while div_idx < old_segments.size() and div_idx < new_segments.size() and old_segments[div_idx] == new_segments[div_idx]:
 		div_idx += 1
 
-	var navigation: Navigation = Navigation.new()
+	var navigation: GodecoNavigation = GodecoNavigation.new()
 	navigation.to = _make_page(url_path, route_path, params, query_params)
 	if page.url != "":
 		navigation.from = _make_page(page.url, page.route_id, page.params, page.query_params)
@@ -116,27 +116,27 @@ func _navigate_unlocked(raw_url: String, history_action: HistoryAction) -> void:
 	if had_holds:
 		await _await_render_frame()
 
-	var canonical_url: String = RouterUtils.build_url(url_path, query_params)
+	var canonical_url: String = GodecoRouterUtils.build_url(url_path, query_params)
 	_navigation_target_url = canonical_url
 	var prepared_page_instance: Node = await _prepared_store.claim(canonical_url)
 	var target_slot: Node = _find_target_slot(old_segments, new_segments, div_idx)
 	var first_new_node: Node = null
 	var current_parent: Node = target_slot
-	var incoming_routes: Dictionary[String, Route] = {}
+	var incoming_routes: Dictionary[String, GodecoRoute] = {}
 	if target_slot == null:
 		var root_layout_path: String = _get_root_layout_path()
 		if root_layout_path != "":
-			var root_layout: Node = RouterUtils.instantiate_scene(root_layout_path)
+			var root_layout: Node = GodecoRouterUtils.instantiate_scene(root_layout_path)
 			if root_layout == null:
 				if is_instance_valid(prepared_page_instance):
 					prepared_page_instance.free()
 				return
-			RouterUtils.apply_debug_route_name(root_layout, _config.layout_name, _config.page_name)
-			RouterUtils.register_route_entry(root_layout, incoming_routes)
+			GodecoRouterUtils.apply_debug_route_name(root_layout, _config.layout_name, _config.page_name)
+			GodecoRouterUtils.register_route_entry(root_layout, incoming_routes)
 			first_new_node = root_layout
-			current_parent = RouterUtils.find_slot(root_layout)
+			current_parent = GodecoRouterUtils.find_slot(root_layout)
 
-	var built: Dictionary = RouterUtils.build_branch(
+	var built: Dictionary = GodecoRouterUtils.build_branch(
 		new_segments, div_idx, _config.base_path, _config, _scene_extensions,
 		incoming_routes, current_parent, first_new_node, prepared_page_instance
 	)
@@ -149,12 +149,12 @@ func _navigate_unlocked(raw_url: String, history_action: HistoryAction) -> void:
 
 	var outgoing_index: int = -1
 	if target_slot == null:
-		RouterUtils.attach_child_safe(_host.get_tree().root, first_new_node)
+		GodecoRouterUtils.attach_child_safe(_host.get_tree().root, first_new_node)
 	else:
 		if first_new_node is CanvasItem:
 			(first_new_node as CanvasItem).visible = false
 		first_new_node.process_mode = Node.PROCESS_MODE_DISABLED
-		outgoing_index = RouterUtils.stage_sibling(target_slot, first_new_node)
+		outgoing_index = GodecoRouterUtils.stage_sibling(target_slot, first_new_node)
 
 	if not first_new_node.is_node_ready():
 		await first_new_node.ready
@@ -184,7 +184,7 @@ func _navigate_unlocked(raw_url: String, history_action: HistoryAction) -> void:
 	_prune_active_routes(new_segments)
 	if target_slot != null:
 		var outgoing_is_parked_page: bool = parked_outgoing and target_slot == page.node
-		RouterUtils.commit_sibling(target_slot, first_new_node, outgoing_index, not outgoing_is_parked_page)
+		GodecoRouterUtils.commit_sibling(target_slot, first_new_node, outgoing_index, not outgoing_is_parked_page)
 		await _host.get_tree().process_frame
 
 	_rebuild_current_page(url_path, route_path, params, query_params)
@@ -202,13 +202,13 @@ func _find_target_slot(old_segments: PackedStringArray, new_segments: PackedStri
 	if div_idx < old_segments.size():
 		return _find_first_active_node(old_segments, div_idx + 1)
 	if page.url != "" and old_segments.is_empty() and not new_segments.is_empty():
-		var root_page_path: String = RouterUtils.resolve_scene(_config.base_path, _config.page_name, _scene_extensions)
+		var root_page_path: String = GodecoRouterUtils.resolve_scene(_config.base_path, _config.page_name, _scene_extensions)
 		if root_page_path != "" and _active_routes.has(root_page_path):
 			return _active_routes[root_page_path].node
 	elif div_idx > 0:
-		var segment: String = RouterUtils.get_path_up_to(new_segments, div_idx)
-		var page_path: String = RouterUtils.resolve_scene(_config.base_path.path_join(segment), _config.page_name, _scene_extensions)
-		var layout_path: String = RouterUtils.resolve_scene(_config.base_path.path_join(segment), _config.layout_name, _scene_extensions)
+		var segment: String = GodecoRouterUtils.get_path_up_to(new_segments, div_idx)
+		var page_path: String = GodecoRouterUtils.resolve_scene(_config.base_path.path_join(segment), _config.page_name, _scene_extensions)
+		var layout_path: String = GodecoRouterUtils.resolve_scene(_config.base_path.path_join(segment), _config.layout_name, _scene_extensions)
 		if page_path != "" and _active_routes.has(page_path):
 			return _active_routes[page_path].node
 		if layout_path != "" and _active_routes.has(layout_path):
@@ -216,16 +216,16 @@ func _find_target_slot(old_segments: PackedStringArray, new_segments: PackedStri
 	return null
 
 func _get_root_layout_path() -> String:
-	return RouterUtils.resolve_scene(_config.base_path, _config.layout_name, _scene_extensions)
+	return GodecoRouterUtils.resolve_scene(_config.base_path, _config.layout_name, _scene_extensions)
 
 func _find_first_active_node(segments: PackedStringArray, start_depth: int) -> Node:
 	for depth: int in range(start_depth, segments.size() + 1):
-		var segment: String = RouterUtils.get_path_up_to(segments, depth)
+		var segment: String = GodecoRouterUtils.get_path_up_to(segments, depth)
 		var directory: String = _config.base_path.path_join(segment)
-		var layout_path: String = RouterUtils.resolve_scene(directory, _config.layout_name, _scene_extensions)
+		var layout_path: String = GodecoRouterUtils.resolve_scene(directory, _config.layout_name, _scene_extensions)
 		if layout_path != "" and _active_routes.has(layout_path):
 			return _active_routes[layout_path].node
-		var page_path: String = RouterUtils.resolve_scene(directory, _config.page_name, _scene_extensions)
+		var page_path: String = GodecoRouterUtils.resolve_scene(directory, _config.page_name, _scene_extensions)
 		if page_path != "" and _active_routes.has(page_path):
 			return _active_routes[page_path].node
 	return null
@@ -233,7 +233,7 @@ func _find_first_active_node(segments: PackedStringArray, start_depth: int) -> N
 func _get_current_canonical_url() -> String:
 	if page.url.is_empty():
 		return ""
-	return RouterUtils.build_url(page.url, page.query_params)
+	return GodecoRouterUtils.build_url(page.url, page.query_params)
 
 func _await_render_frame() -> void:
 	await _host.get_tree().process_frame
@@ -242,8 +242,8 @@ func _await_render_frame() -> void:
 	else:
 		await RenderingServer.frame_post_draw
 
-func _make_page(url: String, route_id: String, params: Dictionary[String, String], query_params: Dictionary[String, String]) -> Page:
-	var target: Page = Page.new()
+func _make_page(url: String, route_id: String, params: Dictionary[String, String], query_params: Dictionary[String, String]) -> GodecoPage:
+	var target: GodecoPage = GodecoPage.new()
 	target.url = url
 	target.route_id = route_id
 	target.params = params.duplicate()
@@ -251,8 +251,8 @@ func _make_page(url: String, route_id: String, params: Dictionary[String, String
 	return target
 
 func _rebuild_current_page(url: String, route_id: String, params: Dictionary[String, String], query_params: Dictionary[String, String]) -> void:
-	var page_path: String = RouterUtils.resolve_scene(_config.base_path.path_join(route_id), _config.page_name, _scene_extensions)
-	var page_route: Route = _active_routes[page_path]
+	var page_path: String = GodecoRouterUtils.resolve_scene(_config.base_path.path_join(route_id), _config.page_name, _scene_extensions)
+	var page_route: GodecoRoute = _active_routes[page_path]
 	page.url = url
 	page.route_id = route_id
 	page.node = page_route.node
@@ -275,7 +275,7 @@ func _prune_active_routes(new_segments: PackedStringArray) -> void:
 				is_on_path = false
 				break
 		if is_on_path:
-			if RouterUtils.is_page_scene(key, _config.page_name) and route_segments.size() < new_segments.size():
+			if GodecoRouterUtils.is_page_scene(key, _config.page_name) and route_segments.size() < new_segments.size():
 				keys_to_remove.append(key)
 		else:
 			keys_to_remove.append(key)

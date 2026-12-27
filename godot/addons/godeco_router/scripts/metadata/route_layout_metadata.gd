@@ -1,2 +1,2 @@
-class_name RouteLayoutMetadata
+class_name GodecoRouteLayoutMetadata
 extends Resource

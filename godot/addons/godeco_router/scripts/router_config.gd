@@ -1,4 +1,4 @@
-class_name RouterConfig
+class_name GodecoRouterConfig
 extends Resource
 
 ## Root folder scanned for routes.

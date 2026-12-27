@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b5rtwsx4hrqp0"
-path="res://.godot/imported/router_slot.svg-8d2161ca98bafb87aaa789b74ec5a4d7.ctex"
+path="res://.godot/imported/router_slot.svg-dd6caa5d46c34884927283e1c5533e9c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://addons/godeco-router/icons/router_slot.svg"
-dest_files=["res://.godot/imported/router_slot.svg-8d2161ca98bafb87aaa789b74ec5a4d7.ctex"]
+source_file="res://addons/godeco_router/icons/router_slot.svg"
+dest_files=["res://.godot/imported/router_slot.svg-dd6caa5d46c34884927283e1c5533e9c.ctex"]
 
 [params]
 

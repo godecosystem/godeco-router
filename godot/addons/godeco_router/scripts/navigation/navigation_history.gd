@@ -1,4 +1,4 @@
-class_name NavigationHistory
+class_name GodecoNavigationHistory
 extends RefCounted
 
 var max_size: int

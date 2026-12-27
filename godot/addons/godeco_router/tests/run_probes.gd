@@ -2,7 +2,7 @@ extends SceneTree
 
 ## Discovers every probe script in tests/probes/ and runs each in its own headless Godot
 ## process, printing a PASS/FAIL summary and exiting non-zero if any probe failed.
-const PROBE_DIRECTORY: String = "res://addons/godeco-router/tests/probes"
+const PROBE_DIRECTORY: String = "res://addons/godeco_router/tests/probes"
 const PROBE_TIMEOUT_SECONDS: float = 60.0
 
 func _initialize() -> void:

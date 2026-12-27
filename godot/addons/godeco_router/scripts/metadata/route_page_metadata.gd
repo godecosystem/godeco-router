@@ -1,2 +1,2 @@
-class_name RoutePageMetadata
+class_name GodecoRoutePageMetadata
 extends Resource

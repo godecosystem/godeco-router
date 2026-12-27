@@ -1,7 +1,7 @@
-class_name RouterUtils
+class_name GodecoRouterUtils
 extends RefCounted
 
-## Stateless mechanics shared by [Router] and (in a future pass) overlay navigation.
+## Stateless mechanics shared by [GodecoRouter] and (in a future pass) overlay navigation.
 ## Every function here takes whatever state it needs as parameters instead of reading globals.
 
 ## Splits [param raw_url] into a path and decoded string query parameters.
@@ -87,7 +87,7 @@ static func resolve_scene(dir_abs: String, name: String, extensions: PackedStrin
 			match_count += 1
 			if found == "":
 				found = candidate
-	assert(match_count <= 1, 'RouterUtils: multiple scene extensions found for "%s" in "%s" — only one may exist.' % [name, dir_abs])
+	assert(match_count <= 1, 'GodecoRouterUtils: multiple scene extensions found for "%s" in "%s" — only one may exist.' % [name, dir_abs])
 	return found
 
 ## Returns whether [param path] has the configured layout scene basename.
@@ -98,10 +98,10 @@ static func is_layout_scene(path: String, layout_name: String) -> bool:
 static func is_page_scene(path: String, page_name: String) -> bool:
 	return path.get_file().get_basename() == page_name
 
-## Finds the descendant [RouterSlot] beneath [param node] and asserts when none exists.
+## Finds the descendant [GodecoRouterSlot] beneath [param node] and asserts when none exists.
 static func find_slot(node: Node) -> Node:
-	var nested_slot: RouterSlot = node.find_child("RouterSlot", true, false)
-	assert(nested_slot, 'RouterUtils: slot could not be found in node "%s".' % node)
+	var nested_slot: GodecoRouterSlot = node.find_child("GodecoRouterSlot", true, false)
+	assert(nested_slot, 'GodecoRouterUtils: slot could not be found in node "%s".' % node)
 	return nested_slot
 
 ## Adds [param child] immediately when possible or defers insertion when [param parent] is in-tree.
@@ -111,9 +111,9 @@ static func attach_child_safe(parent: Node, child: Node) -> void:
 	else:
 		parent.add_child(child)
 
-## Mounts [param new_node] by replacing a [RouterSlot] or appending beneath a runtime outlet.
+## Mounts [param new_node] by replacing a [GodecoRouterSlot] or appending beneath a runtime outlet.
 static func mount_into_outlet(outlet: Node, new_node: Node) -> void:
-	if outlet is RouterSlot:
+	if outlet is GodecoRouterSlot:
 		replace_slot_safe(outlet, new_node)
 	else:
 		attach_child_safe(outlet, new_node)
@@ -121,7 +121,7 @@ static func mount_into_outlet(outlet: Node, new_node: Node) -> void:
 ## Replaces an authored slot with [param new_node] while preserving its sibling index.
 static func replace_slot_safe(slot_node: Node, new_node: Node) -> void:
 	var slot_parent: Node = slot_node.get_parent()
-	assert(slot_parent, 'RouterUtils: slot "%s" must have a parent.' % slot_node)
+	assert(slot_parent, 'GodecoRouterUtils: slot "%s" must have a parent.' % slot_node)
 
 	var old_index: int = slot_node.get_index()
 	do_replace_slot(slot_parent, slot_node, new_node, old_index)
@@ -130,7 +130,7 @@ static func replace_slot_safe(slot_node: Node, new_node: Node) -> void:
 ## Returns the outgoing node's index for the later committed replacement.
 static func stage_sibling(outgoing: Node, incoming: Node) -> int:
 	var parent: Node = outgoing.get_parent()
-	assert(parent, 'RouterUtils: outgoing node "%s" must have a parent.' % outgoing)
+	assert(parent, 'GodecoRouterUtils: outgoing node "%s" must have a parent.' % outgoing)
 	var outgoing_index: int = outgoing.get_index()
 	parent.add_child(incoming)
 	parent.move_child(incoming, mini(outgoing_index + 1, parent.get_child_count() - 1))
@@ -178,18 +178,18 @@ static func apply_debug_route_name(node: Node, layout_name: String, page_name: S
 
 ## Adds [param node] to an active-route map using its scene path.
 static func register_route_entry(node: Node, active_routes: Dictionary) -> void:
-	var route: Route = Route.new()
+	var route: GodecoRoute = GodecoRoute.new()
 	route.node = node
 	active_routes[node.scene_file_path] = route
 
 static func instantiate_scene(scene_path: String) -> Node:
 	var scene: PackedScene = load(scene_path) as PackedScene
 	if scene == null:
-		push_error('Router: failed to load scene "%s".' % scene_path)
+		push_error('GodecoRouter: failed to load scene "%s".' % scene_path)
 		return null
 	var instance: Node = scene.instantiate()
 	if instance == null:
-		push_error('Router: failed to instantiate scene "%s".' % scene_path)
+		push_error('GodecoRouter: failed to instantiate scene "%s".' % scene_path)
 	return instance
 
 ## Builds the layout chain for [param new_segments] starting at [param start_index] (exclusive of
@@ -200,7 +200,7 @@ static func build_branch(
 	new_segments: PackedStringArray,
 	start_index: int,
 	base_path: String,
-	config: RouterConfig,
+	config: GodecoRouterConfig,
 	extensions: PackedStringArray,
 	active_routes: Dictionary,
 	initial_parent: Node = null,
@@ -233,14 +233,14 @@ static func build_branch(
 	var route_path: String = get_path_up_to(new_segments, new_segments.size())
 	var page_path: String = resolve_scene(base_path.path_join(route_path), config.page_name, extensions)
 	if page_path == "":
-		push_error("RouterUtils: missing page scene at '%s'" % base_path.path_join(route_path))
+		push_error("GodecoRouterUtils: missing page scene at '%s'" % base_path.path_join(route_path))
 		_free_unmounted_branch(first_new_node, prepared_page_instance)
 		return {}
 
 	var page_instance: Node = null
 	if prepared_page_instance:
-		assert(is_instance_valid(prepared_page_instance), "RouterUtils: prepared page instance is not a valid node.")
-		assert(prepared_page_instance.scene_file_path == page_path, "RouterUtils: prepared page instance must have the same path as the expected page.\nprepared page path: %s\npage path: %s" % [prepared_page_instance.scene_file_path, page_path])
+		assert(is_instance_valid(prepared_page_instance), "GodecoRouterUtils: prepared page instance is not a valid node.")
+		assert(prepared_page_instance.scene_file_path == page_path, "GodecoRouterUtils: prepared page instance must have the same path as the expected page.\nprepared page path: %s\npage path: %s" % [prepared_page_instance.scene_file_path, page_path])
 		page_instance = prepared_page_instance
 	else:
 		page_instance = instantiate_scene(page_path)

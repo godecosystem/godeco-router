@@ -1,17 +1,17 @@
 extends RefCounted
 
-const ROUTE_PATTERN_SCRIPT: Script = preload("res://addons/godeco-router/scripts/routing/route-pattern.gd")
-const MATCHER_REGISTRY_SCRIPT: Script = preload("res://addons/godeco-router/scripts/routing/matcher-registry.gd")
+const ROUTE_PATTERN_SCRIPT: Script = preload("res://addons/godeco_router/scripts/routing/route_pattern.gd")
+const MATCHER_REGISTRY_SCRIPT: Script = preload("res://addons/godeco_router/scripts/routing/matcher_registry.gd")
 
-var _config: RouterConfig
+var _config: GodecoRouterConfig
 var _scene_extensions: PackedStringArray
 var _resource_extensions: PackedStringArray
-var _routes_by_url: Dictionary[String, RouteInfo] = {}
-var _dynamic_routes: Array[RouteInfo] = []
+var _routes_by_url: Dictionary[String, GodecoRouteInfo] = {}
+var _dynamic_routes: Array[GodecoRouteInfo] = []
 var _matchers: RefCounted
 
 func _init(
-	config: RouterConfig,
+	config: GodecoRouterConfig,
 	scene_extensions: PackedStringArray,
 	resource_extensions: PackedStringArray,
 ) -> void:
@@ -31,19 +31,19 @@ func get_available_routes() -> PackedStringArray:
 	routes.sort()
 	return routes
 
-func get_routes(route_id_prefix: String = "") -> Array[RouteInfo]:
+func get_routes(route_id_prefix: String = "") -> Array[GodecoRouteInfo]:
 	var prefix: String = route_id_prefix.trim_prefix("/").trim_suffix("/")
-	var routes: Array[RouteInfo] = []
+	var routes: Array[GodecoRouteInfo] = []
 	for url: String in _routes_by_url:
-		var route: RouteInfo = _routes_by_url[url]
+		var route: GodecoRouteInfo = _routes_by_url[url]
 		if prefix == "" or route.route_id == prefix or route.route_id.begins_with(prefix + "/"):
 			routes.append(route)
-	routes.sort_custom(func(a: RouteInfo, b: RouteInfo) -> bool: return a.url < b.url)
+	routes.sort_custom(func(a: GodecoRouteInfo, b: GodecoRouteInfo) -> bool: return a.url < b.url)
 	return routes
 
-func get_route(raw_url: String) -> RouteInfo:
-	var parsed: Dictionary = RouterUtils.parse_url(raw_url)
-	var resolved: Dictionary = resolve(RouterUtils.normalize_url(parsed.path))
+func get_route(raw_url: String) -> GodecoRouteInfo:
+	var parsed: Dictionary = GodecoRouterUtils.parse_url(raw_url)
+	var resolved: Dictionary = resolve(GodecoRouterUtils.normalize_url(parsed.path))
 	return resolved.get("route")
 
 func has_route(raw_url: String) -> bool:
@@ -52,16 +52,16 @@ func has_route(raw_url: String) -> bool:
 func resolve(url_path: String) -> Dictionary:
 	if _routes_by_url.has(url_path):
 		return {"route": _routes_by_url[url_path], "params": {}}
-	for route: RouteInfo in _dynamic_routes:
+	for route: GodecoRouteInfo in _dynamic_routes:
 		var matched: Dictionary = route.pattern.match(url_path, _matchers)
 		if not matched.is_empty():
 			return {"route": route, "params": matched.params}
 	return {}
 
-func _scan_route_dir(abs_dir: String, rel_dir: String, inherited_layout_metadata: Array[RouteMetadataEntry]) -> void:
+func _scan_route_dir(abs_dir: String, rel_dir: String, inherited_layout_metadata: Array[GodecoRouteMetadataEntry]) -> void:
 	var dir: DirAccess = DirAccess.open(abs_dir)
 	if dir == null:
-		push_error('Router: could not open route directory "%s".' % abs_dir)
+		push_error('GodecoRouter: could not open route directory "%s".' % abs_dir)
 		return
 
 	var page_match: String = ""
@@ -78,35 +78,35 @@ func _scan_route_dir(abs_dir: String, rel_dir: String, inherited_layout_metadata
 		var next_abs: String = abs_dir.path_join(entry)
 		if dir.current_is_dir():
 			child_directories.append(entry)
-		elif RouterUtils.is_page_scene(entry, _config.page_name) and entry.get_extension() in _scene_extensions:
-			assert(page_match == "", 'Router: multiple page scenes found for "%s" in "%s" (found "%s" and "%s").' % [_config.page_name, abs_dir, page_match, entry])
+		elif GodecoRouterUtils.is_page_scene(entry, _config.page_name) and entry.get_extension() in _scene_extensions:
+			assert(page_match == "", 'GodecoRouter: multiple page scenes found for "%s" in "%s" (found "%s" and "%s").' % [_config.page_name, abs_dir, page_match, entry])
 			page_match = entry
-		elif RouterUtils.is_layout_scene(entry, _config.layout_name) and entry.get_extension() in _scene_extensions:
-			assert(layout_match == "", 'Router: multiple layout scenes found for "%s" in "%s".' % [_config.layout_name, abs_dir])
+		elif GodecoRouterUtils.is_layout_scene(entry, _config.layout_name) and entry.get_extension() in _scene_extensions:
+			assert(layout_match == "", 'GodecoRouter: multiple layout scenes found for "%s" in "%s".' % [_config.layout_name, abs_dir])
 			layout_match = entry
 	dir.list_dir_end()
 
-	var layout_metadata: Array[RouteMetadataEntry] = inherited_layout_metadata.duplicate()
+	var layout_metadata: Array[GodecoRouteMetadataEntry] = inherited_layout_metadata.duplicate()
 	if layout_match != "":
 		var layout_metadata_path: String = _resolve_metadata(abs_dir, _config.layout_name)
 		if layout_metadata_path != "":
-			layout_metadata.append(_make_metadata_entry(RouteMetadataEntry.OwnerType.LAYOUT, rel_dir, layout_metadata_path))
+			layout_metadata.append(_make_metadata_entry(GodecoRouteMetadataEntry.OwnerType.LAYOUT, rel_dir, layout_metadata_path))
 
 	if page_match != "":
-		var url: String = RouterUtils.fs_path_to_url(rel_dir)
-		assert(not _routes_by_url.has(url), 'Router: duplicate URL "%s" produced by route folders "%s" and "%s".' % [url, _routes_by_url[url].route_id if _routes_by_url.has(url) else "", rel_dir])
-		var route: RouteInfo = RouteInfo.new()
+		var url: String = GodecoRouterUtils.fs_path_to_url(rel_dir)
+		assert(not _routes_by_url.has(url), 'GodecoRouter: duplicate URL "%s" produced by route folders "%s" and "%s".' % [url, _routes_by_url[url].route_id if _routes_by_url.has(url) else "", rel_dir])
+		var route: GodecoRouteInfo = GodecoRouteInfo.new()
 		route.url = url
 		route.route_id = rel_dir
 		route.pattern = ROUTE_PATTERN_SCRIPT.create(url, rel_dir)
 		route.layout_metadata = layout_metadata.duplicate()
 		var page_metadata_path: String = _resolve_metadata(abs_dir, _config.page_name)
 		if page_metadata_path != "":
-			route.page_metadata = _make_metadata_entry(RouteMetadataEntry.OwnerType.PAGE, rel_dir, page_metadata_path)
+			route.page_metadata = _make_metadata_entry(GodecoRouteMetadataEntry.OwnerType.PAGE, rel_dir, page_metadata_path)
 		_routes_by_url[url] = route
 		if route.pattern.is_dynamic:
-			for existing: RouteInfo in _dynamic_routes:
-				assert(existing.pattern.structure_key() != route.pattern.structure_key(), 'Router: ambiguous route patterns "%s" and "%s".' % [existing.route_id, route.route_id])
+			for existing: GodecoRouteInfo in _dynamic_routes:
+				assert(existing.pattern.structure_key() != route.pattern.structure_key(), 'GodecoRouter: ambiguous route patterns "%s" and "%s".' % [existing.route_id, route.route_id])
 			_dynamic_routes.append(route)
 
 	child_directories.sort()
@@ -114,7 +114,7 @@ func _scan_route_dir(abs_dir: String, rel_dir: String, inherited_layout_metadata
 		var child_rel: String = rel_dir.path_join(child_directory) if rel_dir != "" else child_directory
 		_scan_route_dir(abs_dir.path_join(child_directory), child_rel, layout_metadata)
 
-func _is_route_more_specific(first: RouteInfo, second: RouteInfo) -> bool:
+func _is_route_more_specific(first: GodecoRouteInfo, second: GodecoRouteInfo) -> bool:
 	var first_key: PackedInt32Array = first.pattern.precedence_key()
 	var second_key: PackedInt32Array = second.pattern.precedence_key()
 	var shared_size: int = mini(first_key.size(), second_key.size())
@@ -131,12 +131,12 @@ func _resolve_metadata(abs_dir: String, owner_name: String) -> String:
 	for extension: String in _resource_extensions:
 		var candidate: String = abs_dir.path_join("%s.%s" % [basename, extension])
 		if ResourceLoader.exists(candidate):
-			assert(found == "", 'Router: multiple metadata resources found for "%s" in "%s".' % [basename, abs_dir])
+			assert(found == "", 'GodecoRouter: multiple metadata resources found for "%s" in "%s".' % [basename, abs_dir])
 			found = candidate
 	return found
 
-func _make_metadata_entry(owner_type: RouteMetadataEntry.OwnerType, route_id: String, resource_path: String) -> RouteMetadataEntry:
-	var entry: RouteMetadataEntry = RouteMetadataEntry.new()
+func _make_metadata_entry(owner_type: GodecoRouteMetadataEntry.OwnerType, route_id: String, resource_path: String) -> GodecoRouteMetadataEntry:
+	var entry: GodecoRouteMetadataEntry = GodecoRouteMetadataEntry.new()
 	entry.owner_type = owner_type
 	entry.route_id = route_id
 	entry.resource_path = resource_path

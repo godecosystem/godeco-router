@@ -1,29 +1,29 @@
 extends SceneTree
 
-const ROUTER_CONFIG_SCRIPT: Script = preload("res://addons/godeco-router/scripts/router-config.gd")
-const SLOT_SCRIPT: Script = preload("res://addons/godeco-router/scripts/slot.gd")
-const ROUTE_INDEX_SCRIPT: Script = preload("res://addons/godeco-router/scripts/routing/route-index.gd")
-const PREPARED_ROUTE_STORE_SCRIPT: Script = preload("res://addons/godeco-router/scripts/navigation/prepared-route-store.gd")
-const NAVIGATION_DRIVER_SCRIPT: Script = preload("res://addons/godeco-router/scripts/navigation/navigation-driver.gd")
+const ROUTER_CONFIG_SCRIPT: Script = preload("res://addons/godeco_router/scripts/router_config.gd")
+const SLOT_SCRIPT: Script = preload("res://addons/godeco_router/scripts/slot.gd")
+const ROUTE_INDEX_SCRIPT: Script = preload("res://addons/godeco_router/scripts/routing/route_index.gd")
+const PREPARED_ROUTE_STORE_SCRIPT: Script = preload("res://addons/godeco_router/scripts/navigation/prepared_route_store.gd")
+const NAVIGATION_DRIVER_SCRIPT: Script = preload("res://addons/godeco_router/scripts/navigation/navigation_driver.gd")
 const SCENE_EXTENSIONS: PackedStringArray = ["tscn", "scn"]
 const RESOURCE_EXTENSIONS: PackedStringArray = ["tres", "res"]
 const FIXTURE_ROOT: String = "user://godeco-router-nav-probe"
 
-class TransitionTarget extends Node:
+class GodecoTransitionTarget extends Node:
 	func on_transition() -> void:
 		pass
 
-class RouterHarness extends Node:
-	signal before_navigate(navigation: Navigation)
-	signal before_transition(navigation: Navigation)
-	signal after_navigate(navigation: Navigation)
+class GodecoRouterHarness extends Node:
+	signal before_navigate(navigation: GodecoNavigation)
+	signal before_transition(navigation: GodecoNavigation)
+	signal after_navigate(navigation: GodecoNavigation)
 
-	var page: Page = Page.new()
+	var page: GodecoPage = GodecoPage.new()
 	var route_index: RefCounted
 	var prepared_store: RefCounted
 	var navigation_driver: RefCounted
 
-	func setup(config: RouterConfig) -> void:
+	func setup(config: GodecoRouterConfig) -> void:
 		route_index = ROUTE_INDEX_SCRIPT.new(config, SCENE_EXTENSIONS, RESOURCE_EXTENSIONS)
 		route_index.build()
 		navigation_driver = NAVIGATION_DRIVER_SCRIPT.new(self, config, route_index, SCENE_EXTENSIONS, page)
@@ -62,7 +62,7 @@ class RouterHarness extends Node:
 		return prepared_store.unpreload(url)
 
 var _failures: PackedStringArray = []
-var _router: RouterHarness
+var _router: GodecoRouterHarness
 var _root_layout: Node
 
 func _initialize() -> void:
@@ -71,12 +71,12 @@ func _initialize() -> void:
 func _run() -> void:
 	_remove_fixture()
 	_build_fixture()
-	var config: RouterConfig = ROUTER_CONFIG_SCRIPT.new()
+	var config: GodecoRouterConfig = ROUTER_CONFIG_SCRIPT.new()
 	config.base_path = FIXTURE_ROOT + "/"
 	config.auto_bootstrap = false
 	_check(config.base_path == FIXTURE_ROOT, "a trailing slash is removed from the configured base path")
 
-	_router = RouterHarness.new()
+	_router = GodecoRouterHarness.new()
 	root.add_child(_router)
 	_router.setup(config)
 	_test_route_index()
@@ -111,7 +111,7 @@ func _test_initial_navigation() -> void:
 	var observed_initial: Array[bool] = [false]
 	var preparation_settled: Array[bool] = [false]
 	_check(_router.preload_route("/about") == OK, "startup preparation is accepted before initial navigation")
-	var transition_listener: Callable = func(navigation: Navigation) -> void:
+	var transition_listener: Callable = func(navigation: GodecoNavigation) -> void:
 		observed_initial[0] = navigation.from == null and navigation.outgoing_root == null and navigation.incoming_root != null and navigation.incoming_root.is_node_ready()
 		preparation_settled[0] = _find_scene_node(_router, FIXTURE_ROOT.path_join("about/+page.tscn")) != null
 	_router.before_transition.connect(transition_listener)
@@ -147,7 +147,7 @@ func _test_cancel_and_hold() -> void:
 	await _router.goto("/shop")
 	_check(_router.page.url == "/shop", "navigation remains available after an unknown route")
 	previous_url = _router.page.url
-	var cancel_listener: Callable = func(navigation: Navigation) -> void: navigation.cancel()
+	var cancel_listener: Callable = func(navigation: GodecoNavigation) -> void: navigation.cancel()
 	_router.before_navigate.connect(cancel_listener)
 	await _router.goto("/about")
 	_router.before_navigate.disconnect(cancel_listener)
@@ -160,7 +160,7 @@ func _test_cancel_and_hold() -> void:
 		if node.scene_file_path == FIXTURE_ROOT.path_join("about/+page.tscn"):
 			destination_added_after_cover[0] = covered_frame_presented[0]
 	node_added.connect(node_added_listener)
-	var hold_listener: Callable = func(navigation: Navigation) -> void:
+	var hold_listener: Callable = func(navigation: GodecoNavigation) -> void:
 		navigation.hold(func() -> void:
 			await create_timer(0.02).timeout
 			release_order.append("first")
@@ -174,12 +174,12 @@ func _test_cancel_and_hold() -> void:
 	_router.before_navigate.disconnect(hold_listener)
 	node_added.disconnect(node_added_listener)
 	_check(release_order == PackedStringArray(["first", "second"]), "holds run sequentially and await their callbacks")
-	_check(destination_added_after_cover[0], "Router presents a frame after holds before mounting the destination")
+	_check(destination_added_after_cover[0], "GodecoRouter presents a frame after holds before mounting the destination")
 
 func _test_concurrent_transitions() -> void:
 	var outgoing: Node = _router.page.node
 	var completed: PackedStringArray = []
-	var listener: Callable = func(navigation: Navigation) -> void:
+	var listener: Callable = func(navigation: GodecoNavigation) -> void:
 		navigation.transition(func() -> void:
 			await create_timer(0.04).timeout
 			completed.append("slow")
@@ -195,8 +195,8 @@ func _test_concurrent_transitions() -> void:
 	_check(not is_instance_valid(outgoing), "outgoing nodes remain alive until all transition tracks finish")
 
 func _test_invalidated_transition() -> void:
-	var listener: Callable = func(navigation: Navigation) -> void:
-		var target: TransitionTarget = TransitionTarget.new()
+	var listener: Callable = func(navigation: GodecoNavigation) -> void:
+		var target: GodecoTransitionTarget = GodecoTransitionTarget.new()
 		navigation.transition(Callable(target, "on_transition"))
 		target.free()
 	_router.before_transition.connect(listener)
@@ -262,9 +262,9 @@ func _test_history_serialization() -> void:
 	var active_after_navigation: Array[bool] = [false]
 	var try_reentrant_back: Array[bool] = [true]
 	var is_back_transition: Array[bool] = [false]
-	var hold_listener: Callable = func(navigation: Navigation) -> void:
+	var hold_listener: Callable = func(navigation: GodecoNavigation) -> void:
 		navigation.hold(func() -> void: await create_timer(0.04).timeout)
-	var after_listener: Callable = func(_navigation: Navigation) -> void:
+	var after_listener: Callable = func(_navigation: GodecoNavigation) -> void:
 		completed[0] += 1
 		active_after_navigation[0] = _router.is_navigating()
 		if is_back_transition[0]:
@@ -280,7 +280,7 @@ func _test_history_serialization() -> void:
 	_check(_router.page.url == "/shop" and not _router.can_go_forward(), "a Back request during after_navigate does not change committed history")
 	try_reentrant_back[0] = false
 	completed[0] = 0
-	var cancel_listener: Callable = func(navigation: Navigation) -> void: navigation.cancel()
+	var cancel_listener: Callable = func(navigation: GodecoNavigation) -> void: navigation.cancel()
 	_router.before_navigate.connect(cancel_listener)
 	await _router.back()
 	_router.before_navigate.disconnect(cancel_listener)
@@ -342,12 +342,12 @@ func _layout_scene_text() -> String:
 		'[gd_scene load_steps=2 format=3]\n\n'
 		+'[ext_resource type="Script" path="%s" id="1"]\n\n' % SLOT_SCRIPT.resource_path
 		+'[node name="Layout" type="Node"]\n\n'
-		+'[node name="RouterSlot" type="Node" parent="."]\n'
+		+'[node name="GodecoRouterSlot" type="Node" parent="."]\n'
 		+'script = ExtResource("1")\n'
 	)
 
 func _page_scene_text() -> String:
-	return '[gd_scene format=3]\n\n[node name="Page" type="Node"]\n'
+	return '[gd_scene format=3]\n\n[node name="GodecoPage" type="Node"]\n'
 
 func _write_file(path: String, contents: String) -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))

@@ -5,7 +5,7 @@ signal request_updated(canonical_url: String)
 const PAGE_CONTEXT_META: StringName = &"_router_page_context"
 
 var _host: Node
-var _config: RouterConfig
+var _config: GodecoRouterConfig
 var _route_index: RefCounted
 var _scene_extensions: PackedStringArray
 var _is_navigation_active: Callable
@@ -16,7 +16,7 @@ var _next_request_id: int = 1
 
 func _init(
 	host: Node,
-	config: RouterConfig,
+	config: GodecoRouterConfig,
 	route_index: RefCounted,
 	scene_extensions: PackedStringArray,
 	is_navigation_active: Callable,
@@ -168,10 +168,10 @@ func park(canonical_url: String, node: Node) -> bool:
 	return true
 
 func unpreload(raw_url: String) -> Error:
-	var parsed: Dictionary = RouterUtils.parse_url(raw_url)
-	var canonical_url: String = RouterUtils.build_url(
-		RouterUtils.normalize_url(parsed.path),
-		RouterUtils.to_string_dictionary(parsed.query_params),
+	var parsed: Dictionary = GodecoRouterUtils.parse_url(raw_url)
+	var canonical_url: String = GodecoRouterUtils.build_url(
+		GodecoRouterUtils.normalize_url(parsed.path),
+		GodecoRouterUtils.to_string_dictionary(parsed.query_params),
 	)
 	var removed_intent: bool = _persistent_routes.erase(canonical_url)
 	if _is_active_url.call(canonical_url):
@@ -188,25 +188,25 @@ func clear() -> void:
 	_persistent_routes.clear()
 
 func _resolve_request(raw_url: String) -> Dictionary:
-	var parsed: Dictionary = RouterUtils.parse_url(raw_url)
-	var url_path: String = RouterUtils.normalize_url(parsed.path)
-	var query_params: Dictionary[String, String] = RouterUtils.to_string_dictionary(parsed.query_params)
+	var parsed: Dictionary = GodecoRouterUtils.parse_url(raw_url)
+	var url_path: String = GodecoRouterUtils.normalize_url(parsed.path)
+	var query_params: Dictionary[String, String] = GodecoRouterUtils.to_string_dictionary(parsed.query_params)
 	var resolved: Dictionary = _route_index.resolve(url_path)
 	if resolved.is_empty():
 		return {}
-	var route: RouteInfo = resolved.route
-	var page_path: String = RouterUtils.resolve_scene(
+	var route: GodecoRouteInfo = resolved.route
+	var page_path: String = GodecoRouterUtils.resolve_scene(
 		_config.base_path.path_join(route.route_id), _config.page_name, _scene_extensions
 	)
 	if page_path.is_empty():
 		return {}
-	var prepared_page: Page = Page.new()
+	var prepared_page: GodecoPage = GodecoPage.new()
 	prepared_page.url = url_path
 	prepared_page.route_id = route.route_id
-	prepared_page.params = RouterUtils.to_string_dictionary(resolved.params)
+	prepared_page.params = GodecoRouterUtils.to_string_dictionary(resolved.params)
 	prepared_page.query_params = query_params.duplicate()
 	return {
-		"canonical_url": RouterUtils.build_url(url_path, query_params),
+		"canonical_url": GodecoRouterUtils.build_url(url_path, query_params),
 		"page": prepared_page,
 		"page_path": page_path,
 	}
@@ -221,7 +221,7 @@ func _realize(canonical_url: String, request_id: int) -> void:
 	if prepared_node == null:
 		_fail_request(canonical_url, request_id)
 		return
-	var prepared_page := entry.page as Page
+	var prepared_page := entry.page as GodecoPage
 	prepared_page.node = prepared_node
 	prepared_node.set_meta(PAGE_CONTEXT_META, prepared_page)
 	prepared_node.process_mode = Node.PROCESS_MODE_DISABLED
@@ -258,7 +258,7 @@ func _fail_request(canonical_url: String, request_id: int) -> void:
 	var entry: Dictionary = _get_request(canonical_url, request_id)
 	if entry.is_empty():
 		return
-	push_error('Router: failed to prepare scene "%s" for "%s".' % [entry.page_path, canonical_url])
+	push_error('GodecoRouter: failed to prepare scene "%s" for "%s".' % [entry.page_path, canonical_url])
 	_remove_entry(canonical_url)
 	request_updated.emit(canonical_url)
 
