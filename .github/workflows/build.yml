@@ -58,7 +58,7 @@ jobs:
           test -f "$staging/addons/godeco_router/LICENSE"
           cd "$staging"
           zip -qr "$RUNNER_TEMP/godeco-router.zip" addons
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: godeco-router-package
           path: ${{ runner.temp }}/godeco-router.zip
