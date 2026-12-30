@@ -1,11 +1,11 @@
 ---
 title: Prepared Routes
-description: Prepare page scenes ahead of navigation and optionally keep them alive.
+description: Preload heavy screens ahead of time and optionally keep their UI state alive between visits.
 ---
 
-## Prepare a route
+## Preload a screen
 
-`preload_route()` requests preparation and returns immediately:
+Heavy screens—such as a large inventory, world map, or level select—can cause a noticeable pause if Godot loads them only after the player clicks. Call `GodecoRouter.preload_route()` ahead of time to start loading a screen in the background:
 
 ```gdscript
 var result: Error = GodecoRouter.preload_route("/settings")
@@ -13,13 +13,21 @@ if result != OK:
     push_warning("Could not request preparation for /settings.")
 ```
 
-`OK` means the route is valid and active, queued, loading, or prepared; it does not mean preparation is complete. An unknown route returns `ERR_DOES_NOT_EXIST`. Scene resources load on a background thread, while instantiation and `_ready()` run on the main thread. A matching `goto()` joins pending work and claims the prepared page.
+`preload_route()` returns immediately. Scene files load on a background thread, while instantiating the scene and running `_ready()` happen on Godot's main thread after any active visual transition finishes. If the player calls `goto()` for the same address while preparation is already running, `goto()` waits for it and uses the prepared screen.
 
-Pages may implement `_prepare_route()` for additional asynchronous setup. The router awaits it after `_ready()` before caching the page. Prepared pages are real in-tree instances, so their setup should not assume they are already the committed page.
+> [!NOTE]
+> A return value of `OK` means the address matches a known page and is active, queued, loading, or already ready—it does **not** mean preparation has finished. An unknown address returns `ERR_DOES_NOT_EXIST`.
 
-## Keep a page alive
+### Extra setup
 
-Pass `true` as the second argument to preserve a page instance across visits:
+If a screen needs extra setup that uses `await` (such as loading item icons or reading save data), add a `_prepare_route()` method to the page script. Godeco Router waits for `_prepare_route()` after `_ready()` finishes and before marking the screen ready.
+
+> [!WARNING]
+> A prepared page is already inside the running scene tree even before the player navigates to it. Do not assume inside `_ready()` or `_prepare_route()` that the page is currently visible on screen.
+
+## Keep screen state
+
+Pass `true` as the second argument to keep the page node alive after the player leaves it—useful for preserving scroll positions, selected tabs, or search filters:
 
 ```gdscript
 var result: Error = GodecoRouter.preload_route("/settings", true)
@@ -27,6 +35,16 @@ if result != OK:
     push_warning("Could not keep /settings prepared.")
 ```
 
-When leaving a kept-alive page, the router parks its leaf node hidden and non-processing. A later visit reuses that node and its state; route layouts may be rebuilt. Cache identity includes the normalized path and sorted query string.
+When you leave a kept page, Godeco Router hides the page node and pauses its processing instead of freeing it. The next visit reuses the same page node and its UI state (though its surrounding layouts may be rebuilt).
 
-`unpreload_route(url)` removes queued or cached preparation and keep-alive intent for that URL. It returns `ERR_DOES_NOT_EXIST` if no preload state exists. `clear_preload_cache()` clears all preparation and keep-alive intent, freeing inactive prepared instances.
+> [!TIP]
+> Godeco Router caches each cleaned-up address and sorted query string separately, so `/shop?tab=weapons` and `/shop?tab=armor` are treated as two different prepared pages.
+
+## Manage prepared screens
+
+| Method | What it does |
+| --- | --- |
+| `preload_route(url)` | Queues a screen to load and prepare in the background once. |
+| `preload_route(url, true)` | Prepares the screen and keeps its page node alive between visits. |
+| `unpreload_route(url)` | Cancels queued loading, frees an inactive prepared page, or stops keeping it alive. Returns `ERR_DOES_NOT_EXIST` if that exact URL has no saved preparation state. |
+| `clear_preload_cache()` | Cancels all queued preparation, stops keeping pages alive, and frees every prepared page that is not currently shown. |

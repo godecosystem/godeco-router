@@ -1,36 +1,39 @@
-# Godeco Router
+## Godeco Router
 
-The Godot addon is in `godot/addons/godeco_router`.
-Its API, installation instructions, tests, and license are documented in the [addon README](godot/addons/godeco_router/README.md).
+Godeco Router helps you organize Godot games that have many screens—such as menus, settings, shops, and levels—by giving each screen its own scene and sharing common UI through layouts.
 
-This project targets a fresh 1.0.0 release.
-It is not a published release.
+This repository contains the addon source in `godot/addons/godeco_router`. For installation steps, public API details, and the addon license, see the [addon README](godot/addons/godeco_router/README.md).
 
-## Testing
+> [!NOTE]
+> This project is being prepared for version `1.0.0`. That release has not been published yet.
 
-The project and build workflow target Godot 4.8.
-The workflows have not yet been tested on GitHub.
+## Run the checks
 
-Run the project checks with Godot 4.8 on `PATH`:
+The development project and build workflow target Godot 4.8. The GitHub workflows have not yet been tested on GitHub.
 
-```powershell title="godot/addons/godeco_router/tests/run_probes.gd"
+With Godot 4.8 available on `PATH`, run these commands from the `modules/godeco-router` folder:
+
+```powershell
 godot --headless --path godot --editor --quit
 godot --headless --path godot --script res://addons/godeco_router/tests/run_probes.gd
 ```
 
-## Releases
+## Prepare a release
 
-The **Test and build** workflow runs on pushes and pull requests, imports the project, runs the router probes, and uploads an addon ZIP.
-**Prepare release** is run manually on `main`; it reruns the same checks and builds before creating a draft GitHub Release.
-Review its notes and package, then publish the draft yourself.
+The **Test and build** workflow runs on pushes and pull requests. It imports the project, runs the router test probes, and uploads an addon ZIP.
 
-The first release is `v1.0.0`.
-After a stable release is published, Conventional Commits determine the next version: `fix:` is a patch, `feat:` is a minor, and `feat!:` or a `BREAKING CHANGE:` footer is a major.
-Other commits are included in the notes and default to a patch.
-An already-released commit creates no draft.
-Resolve any existing draft or conflicting version tag before retrying.
+Run **Prepare release** manually on `main` to repeat those checks and create a draft GitHub Release. Review the release notes and ZIP, then publish the draft yourself.
 
-The release ZIP contains `addons/godeco_router/` and its license.
-Its `plugin.cfg` is stamped with the release version in the packaged copy; the source file is not changed.
-The build workflow uses the source version for non-release CI artifacts.
-Uploading these workflows to GitHub does not publish a release automatically.
+The first release is `v1.0.0`. After a stable release is published, Conventional Commits determine the next version:
+
+| Commit prefix or footer | Version bump |
+| --- | --- |
+| `fix:` | Patch release |
+| `feat:` | Minor release |
+| `feat!:` or `BREAKING CHANGE:` footer | Major release |
+| Any other commit | Listed in release notes; defaults to a patch release |
+
+> [!IMPORTANT]
+> The workflow will not create a second draft for a commit that already has a release. Before retrying, remove or resolve any conflicting draft or version tag.
+
+The release ZIP contains `addons/godeco_router/` and its license. During a release build, the version number is written to `plugin.cfg` inside the packaged copy while the source file stays unchanged. Non-release build artifacts keep the source version, and uploading workflows to GitHub does not publish a release automatically.

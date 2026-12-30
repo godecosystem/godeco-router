@@ -1,186 +1,204 @@
-# Godeco Router
+## Godeco Router
 
-Godeco Router is a file-based routing system for Godot, inspired by SvelteKit.
-Its development project targets Godot 4.8.
-Routes are plain folders under a configurable base path (`res://routes/` by default); a folder's `+layout` and `+page` scenes are discovered automatically and mounted into `GodecoRouterSlot` nodes as the player navigates between URLs.
+Use Godeco Router when managing many screens in one scene or writing custom scene-switching code becomes hard to maintain. It gives each screen its own scene, organizes them with folders, and shares common UI through layouts.
 
-`GodecoRouterConfig.base_path` accepts paths with or without a trailing slash; both forms are normalized to the same route root.
+For example, a `+page.tscn` scene in `routes/shop/items/` opens at `/shop/items`, and a `+layout.tscn` scene wraps shared UI around every page in its folder and subfolders. By default, Godeco Router scans `res://routes/` (you can customize `GodecoRouterConfig.base_path` with or without a trailing `/`) and places each page and layout inside `GodecoRouterSlot` placeholders as the player switches screens. The development project targets Godot 4.8.
 
 ## Installation
 
-1. Copy `addons/godeco_router` into the project.
-2. Enable **Godeco Router** under **Project > Project Settings > Plugins**.
-3. Optionally, copy `res://addons/godeco_router/default.config.tres` to `res://godeco_router.config.tres` and edit it in the Inspector.
-   To use another location, set `godecosystem/router/config_path` in Project Settings.
+<!-- godeco:steps -->
 
-The plugin installs the `GodecoRouter` autoload and registers the `GodecoRouterSlot` custom type.
-When upgrading an existing project, rename the old `Router` autoload to `GodecoRouter` and replace its script references; replace authored `RouterSlot` node types with `GodecoRouterSlot`.
-If the configured resource is missing, the addon warns and uses its bundled `default.config.tres`.
-Projects that edited the former `res://addons/godeco_router/router_config.tres` should copy it to the new project path or configure its existing path.
-For selected-scene or selected-resource exports, include a custom config resource and its dependencies in the export preset.
-Disable the plugin before deleting its folder so Godot can perform that cleanup.
+1. **Copy the addon into your project**
 
-## Folder structure
+   Copy `addons/godeco_router` into your project's `addons` folder.
 
-- `scripts/` — the `GodecoRouter` facade, `GodecoRouterConfig`, `GodecoRouterSlot`, and shared utilities.
-- `scripts/navigation/` — navigation transactions, execution, history, and prepared routes.
-- `scripts/routing/` — route discovery, matching, and the route and page data models.
-- `scripts/metadata/` — `GodecoRouteMetadataEntry`, `GodecoRoutePageMetadata`, and `GodecoRouteLayoutMetadata`, the optional per-route metadata resources.
-- `icons/` — the `GodecoRouterSlot` editor icon.
+2. **Enable the plugin**
 
-The public API is described below; organizing a script in a feature folder does not make its implementation a supported public API.
+   In Godot, open **Project > Project Settings > Plugins** and enable **Godeco Router**. This registers the `GodecoRouter` autoload, adds the `GodecoRouterSlot` node type, and creates the `godecosystem/router/config_path` Project Setting.
 
-## Routing
+3. **Create your router config file**
 
-A route folder may contain a `+layout` scene, a `+page` scene, or both.
-Layouts nest: navigating into a deeper folder mounts each ancestor layout's `+layout` scene (each containing a `GodecoRouterSlot` child) before mounting the final `+page`.
-Folders wrapped in parentheses (e.g. `(menu)`) group routes without affecting the URL.
+   Create a new `GodecoRouterConfig` resource at `res://godeco_router.config.tres` (or copy `res://addons/godeco_router/default.config.tres` there) and edit it in the Inspector. To store the config file in a different folder, set **Godecosystem > Router > Config Path** (`godecosystem/router/config_path`) in **Project > Project Settings**.
+
+> [!NOTE]
+> **Upgrading from an older version:** Rename the old `Router` autoload to `GodecoRouter`, update scripts that reference it, and replace any `RouterSlot` nodes in your scenes with `GodecoRouterSlot`. If you previously edited `res://addons/godeco_router/router_config.tres`, copy it to `res://godeco_router.config.tres` or point `godecosystem/router/config_path` to it.
+
+> [!WARNING]
+> If the configured settings file is missing, Godeco Router prints a warning and uses its bundled `default.config.tres`. When exporting only selected scenes or resources, include your custom settings file and any resources it references in your export preset. Always disable the plugin before deleting its folder so Godot can cleanly remove the autoload and custom node type.
+
+## Addon folder overview
+
+- `scripts/` — the `GodecoRouter` public interface, `GodecoRouterConfig`, `GodecoRouterSlot`, and shared helpers.
+- `scripts/navigation/` — screen-switching, history, and preloading internals.
+- `scripts/routing/` — folder scanning and route/page data types.
+- `scripts/metadata/` — optional metadata resource types (`GodecoRouteMetadataEntry`, `GodecoRoutePageMetadata`, and `GodecoRouteLayoutMetadata`).
+- `icons/` — the editor icon for `GodecoRouterSlot`.
+
+Only the public API documented below is supported for game projects; internal scripts inside subfolders may change.
+
+## Find and open screens
+
+Each folder inside your routes folder can hold a `+layout` scene, a `+page` scene, or both. When a page sits inside subfolders, Godeco Router wraps it in every parent `+layout` scene from outermost to innermost. Add a `GodecoRouterSlot` node inside each layout to mark where the page or next layout should appear.
+
+| Folder pattern | Purpose |
+| --- | --- |
+| `(group)` | Organizes screens and shares a layout without adding the folder name to the address. |
+| `[name]` | Captures one changing part of the address (for example, `/articles/[slug]`). |
+| `[name=type]` | Captures one part only when approved by a matcher script in `res://params/type.gd`. |
+| `[...name]` | Captures the rest of the address (must be the final folder in the path). |
+
+Matcher scripts are small helper scripts that extend `RefCounted` and implement `match(value: String) -> bool`. When matching an address, Godeco Router checks exact folder names first, then matcher folders, ordinary parameter folders, and finally `[...name]` rest folders.
 
 ```gdscript
 GodecoRouter.goto("/shop/items?promo=fall")
 GodecoRouter.get_route("/shop/items")   # GodecoRouteInfo, or null if unknown
-GodecoRouter.get_available_routes()     # every navigable URL, sorted
+GodecoRouter.get_available_routes()     # Every page address pattern, sorted
 ```
 
-Parameterized folders follow SvelteKit-style syntax: `[name]` captures one segment, `[...name]` captures the remaining path, and `[name=type]` accepts values approved by `res://params/type.gd`.
-Matcher scripts extend `RefCounted` and implement `match(value: String) -> bool`.
-Static routes take priority over matcher parameters, then plain parameters, then rest parameters.
-`get_available_routes()` lists patterns such as `/articles/[slug]`; `get_route()` and `has_route()` also accept concrete URLs.
+`get_available_routes()` returns patterns such as `/articles/[slug]`; `get_route()` and `has_route()` also accept real addresses such as `/articles/first-post`.
 
-`GodecoRouter.page.params` contains decoded route parameters.
-Query-string values are separate in `GodecoRouter.page.query_params`.
+Captured path values live in `GodecoRouter.page.params`, and optional query-string values (after `?`) live separately in `GodecoRouter.page.query_params`. Inside `_ready()` of a newly opening page, call `GodecoRouter.get_page(self)` to read that page's own data.
 
-## Navigation history
+## Go back and forward
 
-Successful navigation stores the normalized path and query string in a bounded session history.
-`GodecoRouterConfig.history_max_size` defaults to 50; set it to 0 to disable tracking.
+Successful screen changes save the address and query string in memory while the game runs. `GodecoRouterConfig.history_max_size` defaults to `50` entries; set it to `0` to turn history off.
 
 ```gdscript
 if GodecoRouter.can_go_back():
-  await GodecoRouter.back()
+    await GodecoRouter.back()
 if GodecoRouter.can_go_forward():
-  await GodecoRouter.forward()
+    await GodecoRouter.forward()
 ```
 
-Back and Forward run the normal navigation signals and holds.
-The history cursor changes only when navigation commits; cancellation or failure leaves it unchanged.
-A new successful `goto()` after Back clears the forward branch.
-Calls at history boundaries or while another navigation is active are safe no-ops.
-`can_go_back()` and `can_go_forward()` report committed history even during navigation.
-Use `is_navigating()` separately when controls must be disabled during a transition.
+- `back()` and `forward()` run the same signals and waits as `goto()`.
+- The history position updates only when a screen change succeeds; cancelling or failing leaves it unchanged.
+- After going back, a successful new `goto()` clears any saved forward entries.
+- Calling `back()` or `forward()` at the start/end of history, or while another screen change is already running, does nothing.
+- `can_go_back()` and `can_go_forward()` reflect saved history even while a screen is changing; check `is_navigating()` separately to disable UI controls during a change.
 
-`goto()`, `back()`, and `forward()` may be called without `await` from input callbacks.
-Awaiting waits for the attempt to finish, but does not imply it succeeded:
+You can call `goto()`, `back()`, and `forward()` without `await` from an input handler, or use `await` to wait for the attempt to finish (waiting does not guarantee the change succeeded):
 
 ```gdscript
 GodecoRouter.goto("/settings")
 await GodecoRouter.goto("/history")
 ```
 
-`GodecoRouter.before_navigate` fires before navigation, and `GodecoRouter.before_transition` fires when the incoming branch is ready for its visual handoff.
-A successful navigation emits `after_navigate` synchronously after the page and history commit.
-The navigation is still active during this signal, so requests made in its callbacks are ignored.
-Unknown routes produce a warning; cancellation, history boundaries, and overlapping requests do not.
-Use `has_route()` to check a URL without attempting navigation.
+Godeco Router warns on unknown paths, while cancellation, history boundaries, and overlapping requests stay silent. Use `has_route()` to check whether an address exists before opening it.
 
-When a listener does not need the `GodecoNavigation` argument, use `unbind(1)`:
+## React to navigation signals
+
+Godeco Router emits three signals during a screen change:
+
+- `before_navigate` — runs before loading the destination. Listeners can call `navigation.cancel()` to stop the change or `navigation.hold()` to wait for work (like saving).
+- `before_transition` — runs when the new screen and its layouts are ready for a visual transition.
+- `after_navigate` — runs after the page and history update. Navigation is still active during this signal, so new navigation requests from its listeners are ignored.
+
+Connect signals to named functions. This example accepts the `GodecoNavigation` parameter even though it does not need it:
 
 ```gdscript
-GodecoRouter.after_navigate.connect(_refresh_navigation_ui.unbind(1))
+extends Node
+
+func _ready() -> void:
+    GodecoRouter.after_navigate.connect(_refresh_navigation_ui)
+
+func _refresh_navigation_ui(_navigation: GodecoNavigation) -> void:
+    update_navigation_buttons()
 ```
 
-A `before_navigate` listener may call `navigation.cancel()` to abort it, or `navigation.hold(cb)` to delay it until `cb` resolves.
-`hold()` only registers work and is not awaited itself.
-Holds run sequentially, and each callback must await its own asynchronous work.
-After all holds finish, GodecoRouter presents their visual state for one rendered frame before mounting the incoming branch; fullscreen covers therefore do not need their own `process_frame` or `frame_post_draw` waits:
+Replace `update_navigation_buttons()` with the function that refreshes your UI controls.
+
+To wait for work before loading the next screen, register a named function with `navigation.hold()`. Holds run one after another, and after all holds finish, Godeco Router waits one rendered frame so any full-screen loading cover appears before the new page is added:
 
 ```gdscript
+extends Node
+
+func _ready() -> void:
+    GodecoRouter.before_navigate.connect(_on_before_navigate)
+
 func _on_before_navigate(navigation: GodecoNavigation) -> void:
-  navigation.hold(func() -> void:
+    navigation.hold(_save_game)
+
+func _save_game() -> void:
     await save_game()
-  )
 ```
 
-## Prepared routes
+Replace `save_game()` with your game's save function.
 
-`GodecoRouter.preload_route(url)` is a synchronous, fire-and-forget request.
-It returns `OK` when the route is valid and already active, queued, loading, or prepared, and `ERR_DOES_NOT_EXIST` when no route matches; it does not report preparation completion.
-Scene resources load on a background thread, while instantiation and `_ready()` remain on the main thread after active visual navigation finishes.
-A matching `GodecoRouter.goto()` joins work already in progress and claims the resulting instance.
-GodecoNavigation remains the only operation that updates `GodecoRouter.page`, history, and the visible route.
+> [!WARNING]
+> Do not `await` `navigation.hold()` or `navigation.transition()` directly. They only register functions to run later; put `await` inside the registered function itself.
 
-Preparation requested while the initial route enters the tree is settled before the initial `before_transition` signal.
-This keeps startup realization behind a fullscreen reveal while later preload hints remain nonblocking.
+## Prepare screens ahead of time
 
-Pass `true` as the second argument to keep the exact canonical URL alive across visits:
+`GodecoRouter.preload_route(url)` starts loading a screen in the background and returns immediately. It returns `OK` when the address matches a known page (active, queued, loading, or ready), or `ERR_DOES_NOT_EXIST` when no page matches. `OK` does not mean loading has finished yet.
+
+Scene files load on a background thread, while creating instances and calling `_ready()` happen on Godot's main thread after any active visual transition finishes. Calling `goto()` for the same address joins any preparation already running and reuses the prepared screen. Only a successful screen change updates `GodecoRouter.page`, history, and the visible screen.
+
+Preparation requested while the first screen enters the scene tree finishes before the first `before_transition` signal, letting an intro cover hide initial setup while later requests continue in the background.
+
+Pass `true` as the second argument to keep a page node and its UI state alive between visits:
 
 ```gdscript
 GodecoRouter.preload_route("/history", true)
 ```
 
-After navigation leaves that page, GodecoRouter parks the initialized leaf hidden and non-processing.
-The next visit reuses the same node and its UI state while rebuilding any cheap route layouts.
-Call `GodecoRouter.unpreload_route(url)` to cancel queued preparation, free an inactive prepared page, or remove active keep-alive intent.
-It returns `OK` when state was removed and `ERR_DOES_NOT_EXIST` when that exact URL has no preload state.
+When you leave a kept page, Godeco Router hides it and pauses its processing. The next visit reuses the same page node (though its layouts may be rebuilt). Call `GodecoRouter.unpreload_route(url)` to cancel queued preparation, free an inactive prepared page, or stop keeping it alive (`OK` if state was removed, `ERR_DOES_NOT_EXIST` if none existed). Call `clear_preload_cache()` to clear all queued preparation and keep-alive state and free inactive prepared pages.
 
-Pages with additional asynchronous setup may implement `_prepare_route()`; GodecoRouter awaits it after `_ready()` before caching the page.
-Explicitly prepared routes remain available until claimed, unpreloaded, or cleared.
-`clear_preload_cache()` frees all retained instances, discards queued realization, and clears keep-alive intent.
-Prepared pages are real in-tree instances, so their setup must avoid acting like the committed route until navigation claims them.
-Cache identity uses the normalized path plus its sorted query string.
+Pages that need extra setup using `await` can implement `_prepare_route()`; Godeco Router waits for it after `_ready()` and before marking the page ready. A prepared page is already inside the scene tree before it is shown, so its setup should not assume it is the currently visible screen. Each cleaned-up path and sorted query string is cached separately.
 
-## Scene transitions
+## Add visual transitions
 
-GodecoRouter emits `before_transition` once the incoming root is ready.
-On initial navigation, `outgoing_root` is null and `incoming_root` is the newly mounted branch.
-During replacement, both roots are live siblings until transition work completes.
-Listeners register visual tracks, which run concurrently:
+Godeco Router emits `before_transition` when the new screen (`incoming_root`) and its layouts are ready. On the first screen change, `outgoing_root` (the screen being left) is `null`. When replacing an existing screen, both `outgoing_root` and `incoming_root` stay in the scene tree while transition functions run.
+
+Connect `before_transition` to a named function, then register a named crossfade function using `.bind(navigation)`:
 
 ```gdscript
+extends Node
+
+func _ready() -> void:
+    GodecoRouter.before_transition.connect(_on_before_transition)
+
 func _on_before_transition(navigation: GodecoNavigation) -> void:
-  navigation.transition(func() -> void:
-    var tween := create_tween().set_parallel()
-    tween.tween_property(navigation.outgoing_root, "modulate:a", 0.0, 0.25)
-    tween.tween_property(navigation.incoming_root, "modulate:a", 1.0, 0.25)
+    if not navigation.outgoing_root is CanvasItem or not navigation.incoming_root is CanvasItem:
+        return
+    navigation.transition(_crossfade.bind(navigation))
+
+func _crossfade(navigation: GodecoNavigation) -> void:
+    var outgoing: CanvasItem = navigation.outgoing_root
+    var incoming: CanvasItem = navigation.incoming_root
+    var tween: Tween = create_tween().set_parallel()
+    tween.tween_property(outgoing, "modulate:a", 0.0, 0.25)
+    tween.tween_property(incoming, "modulate:a", 1.0, 0.25)
     await tween.finished
-  )
 ```
 
-GodecoRouter frees the outgoing root only after the transition resolves.
-Without a transition callback, replacement is immediate.
-`transition()` only registers the callback; callers do not await it.
-The callback must await its tween (as above).
-Returning without awaiting tells GodecoRouter that the track is already complete and permits immediate outgoing cleanup.
-`after_navigate`, `GodecoNavigation.complete`, and an awaited navigation call occur only after every transition track completes.
-`GodecoRouterSlot` remains a disposable authored placeholder and is not kept as a runtime route container.
+All transition functions run at the same time, and Godeco Router removes the old screen only after every transition finishes (or immediately if none were registered). `after_navigate`, `GodecoNavigation.complete`, and any awaited `goto()`/`back()`/`forward()` finish only after all transitions complete. `GodecoRouterSlot` is only a placeholder in your layout scene; the router replaces it rather than keeping it as a container at runtime.
 
-A fullscreen cover that does not animate the outgoing branch may call `navigation.detach_outgoing()` during `before_transition`.
-GodecoRouter removes the outgoing branch from the tree before tracks start, preventing its cameras and canvases from affecting the incoming reveal.
-Do not use this option for crossfades or other tracks that animate `outgoing_root`.
+> [!TIP]
+> If a full-screen cover hides the screen swap and you do not animate the old screen, call `navigation.detach_outgoing()` during `before_transition`. Godeco Router removes the old screen before transitions start so its cameras and canvases do not affect the new screen. Do not use `detach_outgoing()` with crossfades or other animations that touch `outgoing_root`.
 
-## Public API
+## Public API summary
 
-The `GodecoRouter` autoload intentionally exposes only:
+The `GodecoRouter` autoload is the supported entry point for the addon:
 
-- Signals: `before_navigate`, `before_transition`, `after_navigate`.
-- State: read-only `page`.
-- Queries: `get_available_routes()`, `get_routes()`, `get_route()`, `has_route()`, `get_page()`.
-- GodecoNavigation: `goto()`, `back()`, `forward()`, `can_go_back()`, `can_go_forward()`, `is_navigating()`.
-- Preparation: `preload_route()`, `unpreload_route()`, `clear_preload_cache()`.
+| Category | Members |
+| --- | --- |
+| Signals | `before_navigate`, `before_transition`, `after_navigate` |
+| State | Read-only `page` |
+| Queries | `get_available_routes()`, `get_routes()`, `get_route()`, `has_route()`, `get_page()` |
+| Navigation | `goto()`, `back()`, `forward()`, `can_go_back()`, `can_go_forward()`, `is_navigating()` |
+| Preparation | `preload_route()`, `unpreload_route()`, `clear_preload_cache()` |
 
 ## Metadata
 
-A `+page-metadata.tres`/`+layout-metadata.tres` resource next to a scene attaches typed metadata (extending `GodecoRoutePageMetadata`/`GodecoRouteLayoutMetadata`) to that route, retrievable via `GodecoRouteInfo.get_page_metadata()`/`get_layout_metadata()`.
-Layout metadata is inherited by every nested route.
+Place a `+page-metadata.tres` or `+layout-metadata.tres` resource next to a scene to attach typed data to that page or layout. Its script must extend `GodecoRoutePageMetadata` or `GodecoRouteLayoutMetadata`. Read it with `GodecoRouteInfo.get_page_metadata()` or `get_layout_metadata()`. Pages inherit metadata from their parent layouts.
 
 ## Testing
 
-From the Godot project root, run the probe suite with:
+From the Godot project root, run the probe suite:
 
-```powershell title="addons/godeco_router/tests/run_probes.gd"
+```powershell
 godot --headless --path . --script res://addons/godeco_router/tests/run_probes.gd
 ```
 
-The runner discovers every `.gd` probe directly inside `tests/probes/`, runs each in an isolated headless Godot process, terminates a probe after 60 seconds, and reports all failures before returning a non-zero exit code.
-Under the headless display driver, `GodecoRouter.goto()` cannot wait on `RenderingServer.frame_post_draw` (no frame is ever drawn), so it falls back to waiting an extra `process_frame` instead.
+The runner discovers every `.gd` probe directly inside `tests/probes/`, runs each in an isolated headless Godot process with a 60-second timeout, and reports all failures before returning a non-zero exit code. Under the headless display driver, `GodecoRouter.goto()` cannot wait on `RenderingServer.frame_post_draw` (since no frame is drawn), so it falls back to waiting an extra `process_frame`.
 

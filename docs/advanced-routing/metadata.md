@@ -1,31 +1,59 @@
 ---
 title: Route Metadata
-description: Attach typed resources to pages and layouts for route discovery.
+description: Attach typed Godot resources to pages and layouts so your game can inspect screen data without opening them.
 ---
 
-## Define metadata
+## Add metadata to a screen
 
-Metadata is optional. Create a resource script extending `GodecoRoutePageMetadata` for a page, or `GodecoRouteLayoutMetadata` for a layout. For example:
+Sometimes your game needs extra information about a screen before opening it—such as a display title for a navigation menu, a music track, or whether the screen should show a back button. **Route metadata** lets you attach a typed Godot resource next to any `+page` or `+layout` scene so your code can read that data anytime.
 
-```gdscript title="route_info.gd"
-class_name MenuPageMetadata
-extends GodecoRoutePageMetadata
-
-@export var label: String = ""
+<!-- godeco:tree -->
+```text
+routes/
+  settings/
+    +page.tscn
+    +page-metadata.tres
+  +layout.tscn
+  +layout-metadata.tres
 ```
 
-Create a resource using that script and save it next to its page as `+page-metadata.tres`. For layouts, use `+layout-metadata.tres`. The scene and metadata basenames follow the configured page name, layout name, and metadata suffix.
+<!-- godeco:steps -->
 
-## Read metadata
+1. **Create a metadata script**
 
-`GodecoRouter.get_route()` returns a `GodecoRouteInfo`, which may have a `page_metadata` entry. Check that the entry exists before loading it:
+   Create a GDScript class that extends `GodecoRoutePageMetadata` (for a page) or `GodecoRouteLayoutMetadata` (for a layout) and export the fields your game needs:
 
-```gdscript
-var route: GodecoRouteInfo = GodecoRouter.get_route("/settings")
-if route != null and route.page_metadata != null:
-    var metadata: GodecoRoutePageMetadata = route.get_page_metadata()
-```
+   ```gdscript title="menu_page_metadata.gd"
+   class_name MenuPageMetadata
+   extends GodecoRoutePageMetadata
 
-`get_page_metadata()` loads the resource and checks that it extends `GodecoRoutePageMetadata`. You may pass a script to require a more specific type. `get_layout_metadata()` returns the available layout metadata resources from outermost to innermost. Metadata is inherited from layouts along the route's filesystem path and loaded when requested.
+   @export var label: String = ""
+   ```
 
-Use `GodecoRouter.get_routes()` to inspect multiple route descriptors, including routes that are not currently mounted.
+2. **Create and save the resource file**
+
+   In the Godot FileSystem dock or Inspector, create a new resource using your script and fill in its fields. Save it next to the scene as `+page-metadata.tres` (for a page) or `+layout-metadata.tres` (for a layout). These filenames follow your configured `page_name`, `layout_name`, and `metadata_suffix` settings.
+
+3. **Read the metadata in code**
+
+   Look up the screen with `GodecoRouter.get_route()`, confirm that `page_metadata` is not `null`, and load it with `get_page_metadata()`:
+
+   ```gdscript
+   var route: GodecoRouteInfo = GodecoRouter.get_route("/settings")
+   if route != null and route.page_metadata != null:
+       var metadata: MenuPageMetadata = route.get_page_metadata(MenuPageMetadata) as MenuPageMetadata
+       print(metadata.label)
+   ```
+
+> [!NOTE]
+> Always check `route.page_metadata != null` before calling `route.get_page_metadata()`. Calling `get_page_metadata()` on a screen that has no metadata file triggers an assertion error.
+
+## Layout metadata
+
+`get_page_metadata()` loads the page's metadata resource on demand and verifies that it extends `GodecoRoutePageMetadata` (or the more specific script you pass in).
+
+`get_layout_metadata()` loads all available layout metadata along the page's folder path, ordered from the outermost layout to the innermost one. Metadata resources are only loaded from disk when you ask for them.
+
+## Build menus from metadata
+
+Use `GodecoRouter.get_routes()` (with an optional folder prefix) to loop over many screens and read their metadata—even for screens that are not currently open.

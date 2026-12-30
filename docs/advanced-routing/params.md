@@ -1,30 +1,62 @@
 ---
 title: Route Parameters
-description: Capture URL segments, query strings, and validate parameters with matchers.
+description: Reuse one page scene for changing path values, optional query strings, and validated parameters.
 ---
 
-## Dynamic segments
+## Parameter folders
 
-Put a `+page.tscn` inside a folder named `[name]` to capture one URL segment. For example, `routes/articles/[slug]/+page.tscn` matches `/articles/first-post`.
+Instead of creating dozens of separate scenes for dozens of items, levels, or codex entries, you can create a **parameter folder** so one page scene handles many addresses—such as `/codex/fire-sword` and `/codex/iron-shield`.
 
-Inside that page or one of its descendants, use `GodecoRouter.get_page(self)` to read the incoming page context, including during `_ready()`:
-
-```gdscript
-func _ready() -> void:
-    var context: GodecoPage = GodecoRouter.get_page(self)
-    if context != null and context.params.has("slug"):
-        print(context.params["slug"])
+<!-- godeco:tree -->
+```text
+routes/
+  codex/
+    [entry]/
+      +page.tscn
+  items/
+    [id=integer]/
+      +page.tscn
+  files/
+    [...path]/
+      +page.tscn
 ```
 
-`GodecoRouter.page` holds the currently committed page. During a transition, use `GodecoRouter.get_page(self)` for the incoming page instead of assuming the global page has already changed. Both expose decoded string dictionaries.
+| Folder pattern | What it matches | Priority |
+| --- | --- | --- |
+| Exact folder name (such as `settings`) | Only that exact word | 1st (highest) |
+| `[name=matcher]` | One part of the address approved by a matcher script | 2nd |
+| `[name]` | Any single part of the address | 3rd |
+| `[...name]` | Everything left in the address (must be the last folder) | 4th (lowest) |
 
-## Rest parameters
+Godeco Router rejects duplicate or ambiguous folder patterns.
 
-A final `[...name]` segment captures the remaining path. For example, `routes/files/[...path]/+page.tscn` matches `/files/a/b`, with `params["path"]` set to `"a/b"`. It also matches `/files` with an empty value. Rest parameters must be the last segment.
+## Read parameter values
 
-## Matchers
+A folder named `[name]` captures one changing part of the address and stores it in the page's `params` dictionary as a decoded string.
 
-Use `[name=matcher]` to restrict a segment. A route at `routes/items/[id=integer]/+page.tscn` uses `res://params/integer.gd` by default:
+Inside the page scene (or any child node inside it), call `GodecoRouter.get_page(self)` to read its parameters—including inside `_ready()`:
+
+```gdscript title="routes/codex/[entry]/+page.gd"
+extends Control
+
+func _ready() -> void:
+    var page_data: GodecoPage = GodecoRouter.get_page(self)
+    if page_data != null and page_data.params.has("entry"):
+        print(page_data.params["entry"])
+```
+
+> [!IMPORTANT]
+> `GodecoRouter.page` always describes the last screen that finished opening. Inside `_ready()` or during a visual transition, use `GodecoRouter.get_page(self)` so you read the incoming screen's parameters instead of the old screen's.
+
+## Capture the rest of a path
+
+Place a folder named `[...name]` at the end of a folder path to capture everything that remains in the address.
+
+For example, `routes/files/[...path]/+page.tscn` matches `/files/a/b` with `params["path"] == "a/b"`. It also matches `/files` with an empty string `""`. A `[...name]` folder must always be the last folder in its path.
+
+## Validate with a matcher
+
+Use `[name=matcher]` when a page should only accept certain values—for example, numbers for an item ID. A folder named `routes/items/[id=integer]/+page.tscn` looks for a matcher script at `res://params/integer.gd` by default:
 
 ```gdscript title="params/integer.gd"
 extends RefCounted
@@ -33,16 +65,14 @@ func match(value: String) -> bool:
     return value.is_valid_int()
 ```
 
-The matcher folder is configurable through `params_path`. Matcher scripts are loaded when needed and must be instantiable and implement `match(value: String) -> bool`.
+Each matcher script must extend `RefCounted` (or another class that can be created with `.new()`) and implement `match(value: String) -> bool`. Godeco Router loads matcher scripts on demand. You can change the matcher folder with `params_path` in [Configuration](../routing/configuration.md).
 
-Static routes take priority over matcher parameters, then ordinary parameters, then rest parameters. Duplicate or ambiguous patterns are rejected.
+## Optional query strings
 
-## Query parameters
-
-Query strings are separate from route parameters:
+A **query string** is an optional list of `key=value` pairs added after `?` at the end of a page address—useful for selecting a tab, filter, or sort order without creating new folders:
 
 ```gdscript
-GodecoRouter.goto("/articles/first-post?tab=comments")
+GodecoRouter.goto("/codex/fire-sword?tab=stats")
 ```
 
-After navigation commits, `GodecoRouter.page.params["slug"]` is `"first-post"` and `GodecoRouter.page.query_params["tab"]` is `"comments"`. Query keys and values are URI-decoded strings; use `has()` before accessing optional keys.
+After the screen opens, `params["entry"]` is `"fire-sword"` and `query_params["tab"]` is `"stats"`. Query keys and values are stored as decoded strings separate from `params`. Always check `query_params.has("tab")` before reading an optional key.

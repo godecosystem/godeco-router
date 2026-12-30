@@ -1,13 +1,19 @@
 ---
-title: What is Godeco Router?
-description: Organize Godot scenes into routes and shared layouts with Godeco Router.
+title: Introduction
+description: Organize Godot screens into folders, page scenes, and shared layouts with Godeco Router.
 ---
 
-## What is Godeco Router?
+## Why use Godeco Router
 
-Godeco Router brings file-based routing to Godot, inspired by [SvelteKit](https://svelte.dev/docs/kit/routing). A page scene's folder determines its URL, and layout scenes provide shared UI around pages.
+As a Godot game grows—with a title screen, settings tabs, shop screens, and multiple levels—keeping every screen in one giant scene or writing custom scene-switching scripts quickly becomes messy and hard to change.
 
-Below is an example project. On the website, you can expand the `(game)` group folder to see its routes:
+Godeco Router solves this by giving each screen its own scene and organizing them in folders. You switch screens with a single call to `GodecoRouter.goto()`, and share common UI (like a top bar, menu background, or HUD) using layout scenes instead of duplicating nodes.
+
+## How folder-based screens work
+
+Godeco Router scans a folder in your project (by default `res://routes/`) and turns each folder's path into a simple text address—called a **route** or **URL**—such as `/settings` or `/level-1`.
+
+Here is an example project. On the website, expand the `(menu)` folder to see the screens inside it:
 
 <!-- godeco:tree -->
 <!-- godeco:tree-options
@@ -37,17 +43,14 @@ godeco_router.config.tres
 project.godot
 ```
 
-By default, `+page.tscn` defines a navigable page and `+layout.tscn` wraps pages in its folder and descendants. Each layout needs a `GodecoRouterSlot` node where the next layout or page is mounted.
+- A `+page.tscn` scene defines one screen you can open.
+- A `+layout.tscn` scene wraps shared UI around every page in its folder and subfolders. Place a `GodecoRouterSlot` node inside each layout to mark where the page (or the next layout) should appear.
+- Folders wrapped in parentheses, like `(menu)` or `(game)`, let you group screens and share a layout without adding that folder's name to the page address. In the example above, the settings screen opens at `/settings`, not `/menu/settings`.
 
-Parenthesized folders such as `(menu)` organize scenes without becoming part of the URL. In this example, the settings page is `/settings`, not `/menu/settings`. Each page must have a unique URL after group names are removed.
+> [!IMPORTANT]
+> Every page must end up with a unique address after group folder names in parentheses are ignored.
 
-## Why Is This Useful?
+## Next steps
 
-Without file-based routing, managing multiple related scenes (like audio, gameplay, and controls settings) often means creating one big scene and writing scripts to show or hide each part. This can get complicated and tightly coupled.
-
-With Godeco Router, each page is a separate scene. A `+layout.tscn` can provide shared UI, and `GodecoRouter.goto()` navigates between pages.
-
-## Ready to Dive In?
-
-Follow the [Quick Start](./quick-start.md) to create and navigate between your first pages.
+Follow the [Quick Start](./quick-start.md) to install Godeco Router and switch between your first two screens.
 

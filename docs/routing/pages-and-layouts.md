@@ -1,23 +1,27 @@
 ---
 title: Pages and Layouts
-description: Define routes with page scenes and share UI through nested layouts.
+description: Organize game screens into page scenes and share UI across folders with nested layouts.
 ---
 
-## Pages
+## Create pages
 
-By default, Godeco Router scans `res://routes/` for scenes named `+page.tscn` or `+page.scn`. The folder path determines the page URL:
+Putting every screen in its own scene keeps your project tidy and easy to edit. By default, Godeco Router scans `res://routes/` for scenes named `+page.tscn` or `+page.scn`.
 
-| Scene | URL |
+Each folder path inside `res://routes/` becomes that screen's address (a slash-separated path you pass to `GodecoRouter.goto()`):
+
+| Scene file | Page address |
 | --- | --- |
 | `routes/+page.tscn` | `/` |
 | `routes/settings/+page.tscn` | `/settings` |
 | `routes/settings/audio/+page.tscn` | `/settings/audio` |
 
-A folder can contain a page, a layout, both, or neither. Only folders with a page define navigable routes. Scene names and the route root are configurable; see [Configuration](./configuration.md).
+A folder can hold a page, a layout, both, or neither. Only folders that contain a `+page` scene can be opened as a screen. To change the default routes folder or file names, see [Configuration](./configuration.md).
 
-## Layouts
+## Share UI with layouts
 
-Add a `+layout.tscn` or `+layout.scn` to share a scene around pages in that folder and its descendants. Place a `GodecoRouterSlot` node named `GodecoRouterSlot` inside each layout where its child layout or page should appear. The slot is a placeholder and is replaced during navigation.
+When several screens share the same UI—such as a menu background, top navigation bar, or settings sidebar—save a `+layout.tscn` or `+layout.scn` scene in their shared folder. That layout automatically wraps every page in the same folder and all of its subfolders.
+
+Inside each layout scene, add a `GodecoRouterSlot` node where you want the child page (or the next nested layout) to appear. `GodecoRouterSlot` is just a placeholder in the editor; when the game runs, the router swaps it out for the active page or child layout.
 
 <!-- godeco:tree -->
 ```text
@@ -31,6 +35,12 @@ routes/
   +page.tscn
 ```
 
-In this example, `/settings/audio` uses the root layout and the settings layout, in that order. Shared ancestor layouts stay mounted when navigating between their child pages.
+In this example, opening `/settings/audio` places the audio page inside `settings/+layout.tscn`, which itself sits inside the root `routes/+layout.tscn`.
 
-Use [Group Folders](../advanced-routing/groups.md) to share layouts without adding URL segments, or [Route Parameters](../advanced-routing/params.md) for dynamic paths.
+> [!TIP]
+> When you switch between two pages that share a layout (for example, from `/settings` to `/settings/audio`), Godeco Router keeps the shared layout node alive in place instead of rebuilding it. Your sidebar, tabs, or background animations stay uninterrupted.
+
+## Next steps
+
+- Share layouts without adding folder names to page addresses using [Group Folders](../advanced-routing/groups.md).
+- Reuse one page scene for changing values (like item IDs or level numbers) with [Route Parameters](../advanced-routing/params.md).

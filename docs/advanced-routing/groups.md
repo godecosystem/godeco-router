@@ -1,41 +1,57 @@
 ---
 title: Group Folders
-description: Organize routes and layouts with group folders that do not appear in URLs.
+description: Organize screens and share layouts using group folders that stay out of page addresses.
 ---
 
-## What are groups?
+## How group folders work
 
-Group folders have names wrapped in parentheses, such as `(app)` or `(marketing)`. They organize routes and can provide shared layouts without adding a URL segment.
+Sometimes you want to group related screens—like menu screens with a menu layout and gameplay screens with a HUD layout—without making their addresses longer (for example, keeping `/settings` instead of `/menu/settings`).
 
-## Example structure
+Wrap any folder name in parentheses, such as `(menu)` or `(game)`, to make it a **group folder**. Group folders let you organize files and share a `+layout.tscn`, while Godeco Router leaves the group folder name out of the page address.
+
+## Example folder structure
 
 <!-- godeco:tree -->
 <!-- godeco:tree-options
-{"open": ["routes/(app)", "routes/(marketing)"]}
+{"open": ["routes/(menu)", "routes/(game)"]}
 -->
 ```text
 routes/
-  (app)/
-    dashboard/
+  (menu)/
+    settings/
       +page.tscn
-    item/
-      +page.tscn
-    +layout.tscn
-  (marketing)/
-    about/
-      +page.tscn
-    testimonials/
+    credits/
       +page.tscn
     +layout.tscn
-  admin/
+  (game)/
+    level-1/
+      +page.tscn
+    level-2/
+      +page.tscn
+    +layout.tscn
+  loading/
     +page.tscn
   +layout.tscn
 ```
 
-In this example, routes like `/dashboard` and `/item` will use the `(app)` layout, while `/about` and `/testimonials` will use the `(marketing)` layout. The group folder names do not appear in the URL.
+In this example:
 
-## Pages in group folders
+- `/settings` and `/credits` use `(menu)/+layout.tscn` inside the root layout.
+- `/level-1` and `/level-2` use `(game)/+layout.tscn` inside the root layout.
+- `/loading` uses only the root layout.
+- None of the addresses include `(menu)` or `(game)`.
 
-A `+page.tscn` directly inside `(app)` maps to `/`, as does one directly inside `(marketing)`. Only one page may produce a given URL: defining both, or also defining `routes/+page.tscn`, causes a duplicate-route error.
+## Avoid duplicate addresses
 
-Filesystem route IDs retain group names even though URLs omit them. For example, `GodecoRouter.get_routes("(app)")` returns routes under that group.
+Because group folder names are left out of page addresses, a `+page.tscn` placed directly inside `routes/(menu)/` opens at `/`.
+
+> [!WARNING]
+> Only one page can own each address. Placing a `+page.tscn` directly in `(menu)` *and* directly in `(game)`—or also having `routes/+page.tscn`—maps multiple scenes to `/` and causes a duplicate-route error.
+
+## Query pages in a group
+
+Even though group folder names do not appear in page addresses, Godeco Router keeps them in each page's folder path (`route_id`). That means you can still query all screens in a single group:
+
+```gdscript
+var menu_routes: Array[GodecoRouteInfo] = GodecoRouter.get_routes("(menu)")
+```
